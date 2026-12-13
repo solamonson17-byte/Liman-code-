@@ -9,6 +9,15 @@ try:
 except ImportError:
     OpenAI = None
 
+try:
+    import keyring
+except ImportError:
+    keyring = None
+
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
+OPENROUTER_MODEL = "openrouter/free"
+KEYRING_SERVICE = "LimanCode"
+
 APP_NAME = "Liman Code"
 CONFIG_DIR = Path.home() / ".liman_ai_code"
 CONFIG_PATH = CONFIG_DIR / "providers.json"
@@ -19,6 +28,7 @@ DEFAULT_PROVIDERS = [
     {"name": "DeepSeek Coder (revisor)", "base_url": "http://localhost:11434/v1", "model": "deepseek-coder:1.3b", "enabled": True},
     {"name": "CodeGemma 2B (opcional)", "base_url": "http://localhost:11434/v1", "model": "codegemma:2b", "enabled": False},
     {"name": "StarCoder2 3B (opcional)", "base_url": "http://localhost:11434/v1", "model": "starcoder2:3b", "enabled": False},
+    {"name": "OpenRouter (Gratuito)", "base_url": OPENROUTER_URL, "model": OPENROUTER_MODEL, "enabled": False},
 ]
 
 THEMES = {
@@ -239,7 +249,7 @@ class LimanApp:
 
     def build_provider_page(self):
         self.label(self.content, "Conecte suas IAs", 19, TEXT, True).pack(anchor="w")
-        self.label(self.content, "Modelos locais gratuitos pelo Ollama. Ative apenas os modelos que já baixou.",
+        self.label(self.content, "Ollama funciona localmente. O OpenRouter conecta modelos online e usa sua chave API.",
                    9, MUTED, wraplength=800, justify="left").pack(anchor="w", pady=(5, 14))
         note = tk.Frame(self.content, bg="#211b30", padx=14, pady=12)
         note.pack(fill="x", pady=(0, 12))
@@ -263,6 +273,13 @@ class LimanApp:
                 entry.insert(0, provider.get(key, ""))
                 entry.grid(row=1, column=col, padx=5, pady=(4, 0), sticky="ew")
                 entries[key] = entry
+            if provider.get("base_url") == OPENROUTER_URL or "openrouter" in provider.get("name", "").lower():
+                self.label(card, "Chave API (armazenada com segurança no Windows)", 8, "#c6a9ff", bg=CARD).grid(row=2, column=1, columnspan=2, sticky="w", padx=5, pady=(8, 0))
+                key_entry = tk.Entry(card, width=48, bg="#302c3d", fg=TEXT, insertbackground="white",
+                                     relief="flat", font=("Segoe UI", 9), show="•")
+                key_entry.grid(row=3, column=1, columnspan=2, padx=5, pady=(4, 0), sticky="ew")
+                entries["api_key"] = key_entry
+                self.label(card, "Deixe vazio para manter a chave já salva.", 8, MUTED, bg=CARD).grid(row=4, column=1, columnspan=2, sticky="w", padx=5, pady=(3, 0))
             card.grid_columnconfigure(2, weight=2)
             self.provider_rows.append((enabled, entries))
         actions = tk.Frame(self.content, bg=BG)
@@ -278,14 +295,24 @@ class LimanApp:
     def save_providers(self):
         updated = []
         for enabled, entries in self.provider_rows:
-            item = {key: entry.get().strip() for key, entry in entries.items()}
+            item = {key: entry.get().strip() for key, entry in entries.items() if key != "api_key"}
             item["enabled"] = enabled.get()
+            api_key = entries.get("api_key").get().strip() if entries.get("api_key") else ""
+            if api_key:
+                if keyring is None:
+                    messagebox.showerror("Proteção da chave", "O armazenamento seguro não está instalado. Atualize o Liman Code antes de salvar a chave.")
+                    return
+                try:
+                    keyring.set_password(KEYRING_SERVICE, "openrouter", api_key)
+                except Exception as exc:
+                    messagebox.showerror("Proteção da chave", f"Não foi possível guardar a chave com segurança: {exc}")
+                    return
             if item["name"] and item["base_url"] and item["model"]:
                 updated.append(item)
         self.providers = updated
         self.save_provider_config()
         self.status.config(text="● Provedores salvos", fg="#8ed7a2")
-        messagebox.showinfo("Liman Code", "Configurações dos provedores salvas neste computador.")
+        messagebox.showinfo("Liman Code", "Configurações salvas. A chave OpenRouter fica no armazenamento seguro do Windows, separada do arquivo de configuração.")
 
     def build_appearance_page(self):
         self.label(self.content, "Personalize seu Liman Code", 19, TEXT, True).pack(anchor="w")
@@ -387,7 +414,15 @@ class LimanApp:
         used = None
         for provider in providers:
             try:
-                client = OpenAI(api_key="ollama", base_url=provider["base_url"])
+                if provider["base_url"].rstrip("/") == OPENROUTER_URL:
+                    if keyring is None:
+                        raise RuntimeError("Armazenamento seguro de chaves não está disponível. Atualize o Liman Code.")
+                    api_key = keyring.get_password(KEYRING_SERVICE, "openrouter")
+                    if not api_key:
+                        raise RuntimeError("Informe sua chave API na tela Provedores de IA e salve.")
+                else:
+                    api_key = "ollama"
+                client = OpenAI(api_key=api_key, base_url=provider["base_url"])
                 response = client.chat.completions.create(
                     model=provider["model"],
                     messages=[
@@ -409,7 +444,15 @@ class LimanApp:
             if reviewer["name"] == used:
                 continue
             try:
-                client = OpenAI(api_key="ollama", base_url=reviewer["base_url"])
+                if reviewer["base_url"].rstrip("/") == OPENROUTER_URL:
+                    if keyring is None:
+                        raise RuntimeError("Armazenamento seguro de chaves não está disponível.")
+                    review_key = keyring.get_password(KEYRING_SERVICE, "openrouter")
+                    if not review_key:
+                        raise RuntimeError("Chave OpenRouter não configurada.")
+                else:
+                    review_key = "ollama"
+                client = OpenAI(api_key=review_key, base_url=reviewer["base_url"])
                 response = client.chat.completions.create(
                     model=reviewer["model"],
                     messages=[
