@@ -1,6 +1,13 @@
 package com.liman.aicode
 
 import android.content.Intent
+import android.Manifest
+import android.content.pm.PackageManager
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import java.util.Locale
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -60,6 +67,13 @@ private fun LimanApp() {
     var deepKey by remember { mutableStateOf("") }
     var showQwenKey by remember { mutableStateOf(false) }
     var showDeepKey by remember { mutableStateOf(false) }
+    var speechPurpose by remember { mutableStateOf("text") }
+    var voiceReplyEnabled by remember { mutableStateOf(false) }
+    val speechEngine = remember { TextToSpeech(context, null) }
+    DisposableEffect(speechEngine) {
+        speechEngine.language = Locale("pt", "BR")
+        onDispose { speechEngine.stop(); speechEngine.shutdown() }
+    }
 
     fun saveEntry(title: String, result: String) {
         val updated = (listOf("$title\n\n$result") + history).take(30)
@@ -67,9 +81,9 @@ private fun LimanApp() {
         prefs.edit().putString("history", JSONArray(updated).toString()).apply()
     }
 
-    fun askAi(isReview: Boolean) {
+    fun askAi(isReview: Boolean, spokenInput: String? = null) {
         if (busy) return
-        val input = if (isReview) code.trim() else prompt.trim()
+        val input = spokenInput?.trim()?.takeIf { it.isNotBlank() } ?: if (isReview) code.trim() else prompt.trim()
         if (input.isBlank()) { output = if (isReview) "Cole um código para revisar." else "Descreva o projeto que deseja criar."; return }
         val endpoint = if (isReview) deepUrl.trim() else qwenUrl.trim()
         val model = if (isReview) deepModel.trim() else qwenModel.trim()
@@ -94,10 +108,54 @@ private fun LimanApp() {
             }
             (context as? ComponentActivity)?.runOnUiThread {
                 output = answer
+                if (voiceReplyEnabled && !answer.startsWith("Não foi possível conectar")) {
+                    speechEngine.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "liman_voice_reply")
+                }
+                voiceReplyEnabled = false
                 busy = false
                 status = if (answer.startsWith("Não foi possível conectar")) "Falha na conexão" else "Concluído"
                 if (!answer.startsWith("Não foi possível conectar")) saveEntry(if (isReview) "Revisão de código" else "Projeto: ${input.take(70)}", answer)
             }
+        }
+    }
+
+    val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (spoken.isNotBlank()) {
+                if (speechPurpose == "voice") {
+                    voiceReplyEnabled = true
+                    askAi(false, spoken)
+                } else {
+                    prompt = spoken
+                    output = "Voz convertida em texto. Revise a mensagem e toque em Gerar com Qwen."
+                }
+            }
+        }
+    }
+    val audioPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, if (speechPurpose == "voice") "Fale com o Liman Code" else "Dite sua mensagem")
+            }
+            speechLauncher.launch(intent)
+        } else {
+            output = "Permissão de microfone negada. Ative o microfone nas configurações do Android para usar a voz."
+        }
+    }
+    fun startSpeech(purpose: String) {
+        speechPurpose = purpose
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, if (purpose == "voice") "Fale com o Liman Code" else "Dite sua mensagem")
+            }
+            speechLauncher.launch(intent)
+        } else {
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
 
@@ -117,7 +175,7 @@ private fun LimanApp() {
             when (page) {
                 "Início" -> HomeScreen(onNavigate = { page = it })
                 "Criar projeto" -> {
-                    ToolScreen("Criar projeto", "Descreva o aplicativo, site, jogo ou programa que deseja criar.", prompt, { prompt = it }, output, busy, "Gerar com Qwen") { askAi(false) }
+                    ToolScreen("Criar projeto", "Descreva o aplicativo, site, jogo ou programa que deseja criar.", prompt, { prompt = it }, output, busy, "Gerar com Qwen", onSpeakToText = { startSpeech("text") }, onVoiceConversation = { startSpeech("voice") }) { askAi(false) }
                 }
                 "Revisar código" -> {
                     ToolScreen("Revisar código", "Cole abaixo o código que deseja analisar.", code, { code = it }, output, busy, "Revisar com DeepSeek") { askAi(true) }
@@ -195,13 +253,25 @@ private fun HomeTile(symbol: String, title: String, modifier: Modifier, onClick:
 }
 
 @Composable
-private fun ToolScreen(title: String, hint: String, value: String, onValue: (String) -> Unit, output: String, busy: Boolean, action: String, onAction: () -> Unit) {
+private fun ToolScreen(title: String, hint: String, value: String, onValue: (String) -> Unit, output: String, busy: Boolean, action: String, onSpeakToText: (() -> Unit)? = null, onVoiceConversation: (() -> Unit)? = null, onAction: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text(title, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
         Text(hint, color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(12.dp))
-        OutlinedTextField(value, onValue, Modifier.fillMaxWidth().weight(0.38f), placeholder = { Text("Escreva ou cole aqui...") },
+        OutlinedTextField(value, onValue, Modifier.fillMaxWidth().weight(0.38f), placeholder = { Text("Escreva, cole ou use o microfone...") },
             colors = fieldColors(), shape = RoundedCornerShape(14.dp))
+        if (onSpeakToText != null || onVoiceConversation != null) {
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onSpeakToText != null) OutlinedButton(onClick = onSpeakToText, modifier = Modifier.weight(1f)) {
+                    Text("🎙 Microfone → texto", fontSize = 11.sp)
+                }
+                if (onVoiceConversation != null) Button(onClick = onVoiceConversation, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF713BD1))) {
+                    Text("Conversa por voz", fontSize = 11.sp)
+                }
+            }
+            Text("Na conversa por voz, a IA responde automaticamente falando em português.", color = Muted, fontSize = 10.sp)
+        }
         Spacer(Modifier.height(10.dp))
         Button(onClick = onAction, enabled = !busy, modifier = Modifier.fillMaxWidth().height(50.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF713BD1))) {
             Text(if (busy) "Aguarde..." else action, color = Color.White)
