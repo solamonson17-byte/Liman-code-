@@ -59,3 +59,7 @@ O acesso gratuito aos sites ChatGPT, Gemini e Claude não significa que exista u
 ## Créditos
 
 Criador: **Solano Machado Monson**
+
+## Provedor OpenRouter
+
+O Liman Code inclui o provedor OpenRouter com o modelo gratuito `openrouter/free`. A chave API é guardada pelo armazenamento de credenciais do Windows e não é gravada em `providers.json`. Modelos gratuitos têm limites de uso e a disponibilidade pode mudar.
