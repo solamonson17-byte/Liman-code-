@@ -9,8 +9,11 @@ try:
 except ImportError:
     OpenAI = None
 
-APP_NAME = "Liman AI Code"
-CONFIG_PATH = Path.home() / ".liman_ai_code" / "providers.json"
+APP_NAME = "Liman Code"
+CONFIG_DIR = Path.home() / ".liman_ai_code"
+CONFIG_PATH = CONFIG_DIR / "providers.json"
+PREFS_PATH = CONFIG_DIR / "preferences.json"
+
 DEFAULT_PROVIDERS = [
     {"name": "Qwen Coder (principal)", "base_url": "http://localhost:11434/v1", "model": "qwen2.5-coder:1.5b", "enabled": True},
     {"name": "DeepSeek Coder (revisor)", "base_url": "http://localhost:11434/v1", "model": "deepseek-coder:1.3b", "enabled": True},
@@ -18,146 +21,331 @@ DEFAULT_PROVIDERS = [
     {"name": "StarCoder2 3B (opcional)", "base_url": "http://localhost:11434/v1", "model": "starcoder2:3b", "enabled": False},
 ]
 
+THEMES = {
+    "Violeta": {"accent": "#8050df", "hover": "#9668ef"},
+    "Azul": {"accent": "#3478db", "hover": "#5594ed"},
+    "Verde": {"accent": "#239b72", "hover": "#35b88b"},
+    "Rosa": {"accent": "#cf4f91", "hover": "#e36eaa"},
+    "Laranja": {"accent": "#d98232", "hover": "#ee9a4c"},
+    "Claro": {"accent": "#7772d9", "hover": "#928cf0"},
+}
+
+BG = "#101018"
+PANEL = "#191824"
+CARD = "#211f2d"
+TEXT = "#f5f1fb"
+MUTED = "#aaa3b8"
+BORDER = "#302b3d"
+
+
 class LimanApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("Liman AI Code — Windows")
-        self.root.geometry("1100x760")
-        self.root.minsize(850, 600)
-        self.root.configure(bg="#101018")
-        self.providers = self.load_config()
+        self.root.title("Liman Code — Windows")
+        self.root.geometry("1180x780")
+        self.root.minsize(900, 640)
+        self.root.configure(bg=BG)
+        self.providers = self.load_providers()
+        self.preferences = self.load_preferences()
+        self.theme_name = self.preferences.get("theme", "Violeta")
+        if self.theme_name not in THEMES:
+            self.theme_name = "Violeta"
+        self.accent = THEMES[self.theme_name]["accent"]
+        self.hover = THEMES[self.theme_name]["hover"]
         self.busy = False
+        self.provider_rows = []
+        self.current_page = "Início"
         self.build_ui()
+        self.root.after(700, self.offer_plus)
 
-    def load_config(self):
-        CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    def load_providers(self):
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
         if CONFIG_PATH.exists():
             try:
                 data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
                 if isinstance(data, list):
-                    old_names = {"Gemini", "Groq", "OpenRouter"}
-                    if any(p.get("name") in old_names for p in data if isinstance(p, dict)):
-                        return [p.copy() for p in DEFAULT_PROVIDERS]
-                    # Corrige nomes antigos e deixa desativados modelos ainda não baixados.
                     merged = [p.copy() for p in data if isinstance(p, dict)]
                     for item in merged:
                         if item.get("model") == "qwen2.5-coder:1.5b-instruct":
                             item["model"] = "qwen2.5-coder:1.5b"
-                        if item.get("model") == "deepseek-coder:1.3b":
-                            item["enabled"] = True
-                    known_models = {p.get("model") for p in merged}
+                    known = {p.get("model") for p in merged}
                     for default in DEFAULT_PROVIDERS:
-                        if default["model"] not in known_models:
+                        if default["model"] not in known:
                             merged.append(default.copy())
                     return merged
             except Exception:
                 pass
-        return DEFAULT_PROVIDERS.copy()
+        return [p.copy() for p in DEFAULT_PROVIDERS]
 
-    def save_config(self):
+    def load_preferences(self):
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        if PREFS_PATH.exists():
+            try:
+                data = json.loads(PREFS_PATH.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    return data
+            except Exception:
+                pass
+        return {"theme": "Violeta", "plus_offer_seen": False}
+
+    def save_preferences(self):
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        PREFS_PATH.write_text(json.dumps(self.preferences, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def save_provider_config(self):
         safe = [{k: p.get(k) for k in ("name", "base_url", "model", "enabled")} for p in self.providers]
-        CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
         CONFIG_PATH.write_text(json.dumps(safe, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def button(self, parent, text, command, primary=False, width=None):
+        b = tk.Button(parent, text=text, command=command, bg=self.accent if primary else CARD,
+                      fg="white", activebackground=self.hover if primary else "#343044",
+                      activeforeground="white", relief="flat", bd=0, padx=16, pady=10,
+                      cursor="hand2", font=("Segoe UI", 10, "bold" if primary else "normal"))
+        if width:
+            b.configure(width=width)
+        return b
+
+    def label(self, parent, text, size=10, color=TEXT, bold=False, **kwargs):
+        return tk.Label(parent, text=text, bg=kwargs.pop("bg", parent.cget("bg")),
+                        fg=color, font=("Segoe UI", size, "bold" if bold else "normal"),
+                        **kwargs)
 
     def build_ui(self):
         style = ttk.Style()
         style.theme_use("clam")
-        style.configure("TNotebook", background="#101018", borderwidth=0)
-        style.configure("TNotebook.Tab", background="#242238", foreground="white", padding=(14, 8))
-        style.map("TNotebook.Tab", background=[("selected", "#713bd1")])
-        style.configure("TButton", background="#713bd1", foreground="white", padding=8)
-        style.map("TButton", background=[("active", "#8955ed")])
+        style.configure("Liman.Horizontal.TProgressbar", troughcolor=CARD, background=self.accent)
+        outer = tk.Frame(self.root, bg=BG)
+        outer.pack(fill="both", expand=True)
 
-        header = tk.Frame(self.root, bg="#171321", padx=22, pady=16)
+        self.sidebar = tk.Frame(outer, bg="#15131e", width=220)
+        self.sidebar.pack(side="left", fill="y")
+        self.sidebar.pack_propagate(False)
+
+        brand = tk.Frame(self.sidebar, bg="#15131e")
+        brand.pack(fill="x", padx=18, pady=(22, 28))
+        logo = tk.Label(brand, text="LC", bg="#15131e", fg=self.accent,
+                        font=("Segoe UI", 27, "bold"))
+        logo.pack(anchor="w")
+        self.label(brand, "LIMAN CODE", 13, TEXT, True, bg="#15131e").pack(anchor="w")
+        self.label(brand, "SEU ESPAÇO DE PROGRAMAÇÃO", 7, MUTED, bg="#15131e").pack(anchor="w", pady=(3, 0))
+
+        self.nav_buttons = {}
+        for name, glyph in [("Início", "⌂"), ("Criar", "+"), ("Provedores de IA", "✦"),
+                            ("Aparência", "◐"), ("Planos", "◇")]:
+            b = tk.Button(self.sidebar, text=f"  {glyph}    {name}", anchor="w",
+                          command=lambda n=name: self.show_page(n), bg="#15131e",
+                          fg=TEXT, activebackground=CARD, activeforeground="white",
+                          relief="flat", bd=0, padx=18, pady=13, cursor="hand2",
+                          font=("Segoe UI", 10))
+            b.pack(fill="x", padx=10, pady=2)
+            self.nav_buttons[name] = b
+
+        self.label(self.sidebar, "GRÁTIS PARA COMEÇAR", 8, "#a99dbd", True,
+                   bg="#15131e").pack(side="bottom", anchor="w", padx=20, pady=18)
+
+        self.main = tk.Frame(outer, bg=BG)
+        self.main.pack(side="left", fill="both", expand=True)
+        header = tk.Frame(self.main, bg=PANEL, height=66)
         header.pack(fill="x")
-        tk.Label(header, text="LIMAN AI CODE", bg="#171321", fg="#c7a6ff",
-                 font=("Segoe UI", 20, "bold")).pack(side="left")
-        tk.Label(header, text="  •  MULTI-AI CODING WORKSPACE", bg="#171321", fg="#aaa2b8",
-                 font=("Segoe UI", 9)).pack(side="left", pady=(7, 0))
-        self.status = tk.Label(header, text="Pronto", bg="#171321", fg="#a8e6b0",
-                               font=("Segoe UI", 10))
-        self.status.pack(side="right")
+        header.pack_propagate(False)
+        self.header_title = self.label(header, "Bem-vindo ao Liman Code", 15, TEXT, True, bg=PANEL)
+        self.header_title.pack(side="left", padx=25)
+        self.status = self.label(header, "● Pronto", 9, "#8ed7a2", bg=PANEL)
+        self.status.pack(side="right", padx=24)
 
-        self.tabs = ttk.Notebook(self.root)
-        self.tabs.pack(fill="both", expand=True, padx=18, pady=18)
-        self.work_tab = tk.Frame(self.tabs, bg="#101018")
-        self.settings_tab = tk.Frame(self.tabs, bg="#101018")
-        self.tabs.add(self.work_tab, text="  Projeto  ")
-        self.tabs.add(self.settings_tab, text="  Provedores de IA  ")
-        self.build_work_tab()
-        self.build_settings_tab()
+        self.content = tk.Frame(self.main, bg=BG)
+        self.content.pack(fill="both", expand=True, padx=26, pady=24)
+        self.show_page("Início")
 
-    def build_work_tab(self):
-        tk.Label(self.work_tab, text="O que vamos construir?", bg="#101018", fg="white",
-                 font=("Segoe UI", 16, "bold")).pack(anchor="w", pady=(8, 6))
-        self.prompt = tk.Text(self.work_tab, height=6, bg="#1b1a27", fg="white",
-                              insertbackground="white", relief="flat", wrap="word",
-                              font=("Segoe UI", 11), padx=12, pady=10)
+    def clear_content(self):
+        for child in self.content.winfo_children():
+            child.destroy()
+
+    def show_page(self, page):
+        self.current_page = page
+        self.clear_content()
+        self.header_title.config(text=page if page != "Início" else "Bem-vindo ao Liman Code")
+        for name, button in self.nav_buttons.items():
+            button.configure(bg=CARD if name == page else "#15131e",
+                             fg="white" if name == page else MUTED)
+        if page == "Início":
+            self.build_home()
+        elif page == "Criar":
+            self.build_work_page()
+        elif page == "Provedores de IA":
+            self.build_provider_page()
+        elif page == "Aparência":
+            self.build_appearance_page()
+        elif page == "Planos":
+            self.build_plans_page()
+
+    def card(self, parent, padx=18, pady=16):
+        return tk.Frame(parent, bg=CARD, padx=padx, pady=pady,
+                        highlightthickness=1, highlightbackground=BORDER)
+
+    def build_home(self):
+        hero = tk.Frame(self.content, bg="#1d1830", padx=28, pady=25)
+        hero.pack(fill="x", pady=(0, 18))
+        self.label(hero, "OLÁ! VAMOS CRIAR ALGO INCRÍVEL?", 9, "#c6a9ff", True,
+                   bg="#1d1830").pack(anchor="w")
+        self.label(hero, "Sua próxima ideia começa aqui.", 24, TEXT, True,
+                   bg="#1d1830").pack(anchor="w", pady=(8, 5))
+        self.label(hero, "Programe, experimente e aprenda com a ajuda das suas IAs.", 10,
+                   MUTED, bg="#1d1830").pack(anchor="w")
+        self.button(hero, "＋  Criar projeto", lambda: self.show_page("Criar"), True).pack(anchor="w", pady=(18, 0))
+
+        self.label(self.content, "Acesso rápido", 14, TEXT, True).pack(anchor="w", pady=(4, 12))
+        row = tk.Frame(self.content, bg=BG)
+        row.pack(fill="x")
+        quick = [
+            ("＋", "Criar", "Comece um novo projeto", "Criar"),
+            ("✦", "Provedores de IA", "Conecte seus modelos", "Provedores de IA"),
+            ("◐", "Personalizar", "Mude a cor do aplicativo", "Aparência"),
+        ]
+        for glyph, title, desc, target in quick:
+            c = self.card(row, 16, 18)
+            c.pack(side="left", fill="both", expand=True, padx=(0, 10))
+            self.label(c, glyph, 21, self.accent, True, bg=CARD).pack(anchor="w")
+            self.label(c, title, 11, TEXT, True, bg=CARD).pack(anchor="w", pady=(8, 3))
+            self.label(c, desc, 9, MUTED, bg=CARD).pack(anchor="w")
+            self.button(c, "Abrir", lambda t=target: self.show_page(t)).pack(anchor="w", pady=(14, 0))
+
+        info = self.card(self.content, 18, 14)
+        info.pack(fill="x", pady=(18, 0))
+        self.label(info, "Seu espaço, suas escolhas", 11, TEXT, True, bg=CARD).pack(anchor="w")
+        self.label(info, "Trocar a cor do Liman Code e usar as configurações básicas continuará sendo gratuito.",
+                   9, MUTED, bg=CARD, wraplength=760, justify="left").pack(anchor="w", pady=(5, 0))
+
+    def build_work_page(self):
+        self.label(self.content, "O que vamos construir?", 19, TEXT, True).pack(anchor="w", pady=(0, 8))
+        self.label(self.content, "Descreva sua ideia e escolha a linguagem, se já souber.", 9, MUTED).pack(anchor="w", pady=(0, 12))
+        self.prompt = tk.Text(self.content, height=8, bg=CARD, fg=TEXT, insertbackground="white",
+                              relief="flat", wrap="word", font=("Segoe UI", 11), padx=14, pady=12,
+                              highlightthickness=1, highlightbackground=BORDER)
         self.prompt.pack(fill="x", pady=(0, 12))
-        self.prompt.insert("1.0", "Descreva seu projeto, o que ele deve fazer e qual linguagem deseja usar...")
-        controls = tk.Frame(self.work_tab, bg="#101018")
-        controls.pack(fill="x", pady=(0, 12))
-        self.start_btn = ttk.Button(controls, text="Começar projeto", command=self.start_project)
+        self.prompt.insert("1.0", "Exemplo: Crie uma calculadora em Python com uma interface simples...")
+        controls = tk.Frame(self.content, bg=BG)
+        controls.pack(fill="x", pady=(0, 14))
+        self.start_btn = self.button(controls, "Começar projeto", self.start_project, True)
         self.start_btn.pack(side="left")
-        ttk.Button(controls, text="Limpar resultado", command=self.clear_output).pack(side="left", padx=8)
-        self.output = tk.Text(self.work_tab, bg="#171722", fg="#e9e4f2", insertbackground="white",
-                              relief="flat", wrap="word", font=("Consolas", 10), padx=12, pady=12)
+        self.button(controls, "Limpar resultado", self.clear_output).pack(side="left", padx=8)
+        self.output = tk.Text(self.content, bg="#15141e", fg="#e9e4f2", insertbackground="white",
+                              relief="flat", wrap="word", font=("Consolas", 10), padx=14, pady=14,
+                              highlightthickness=1, highlightbackground=BORDER)
         self.output.pack(fill="both", expand=True)
-        self.output.insert("1.0", "O resultado das IAs aparecerá aqui.\n\nConfigure pelo menos um provedor na aba 'Provedores de IA'.")
+        self.output.insert("1.0", "O resultado das IAs aparecerá aqui.\n\nConfigure pelo menos um provedor em 'Provedores de IA'.")
         self.output.configure(state="disabled")
 
-    def build_settings_tab(self):
-        tk.Label(self.settings_tab, text="Conecte suas IAs", bg="#101018", fg="white",
-                 font=("Segoe UI", 16, "bold")).pack(anchor="w", pady=(8, 4))
-        tk.Label(self.settings_tab,
-                 text="Modelos locais gratuitos pelo Ollama. Não precisam de chave API. Ative apenas os modelos que você já baixou. Com 8 GB de RAM, mantenha poucos modelos ativos.",
-                 bg="#101018", fg="#aaa2b8", wraplength=900, justify="left").pack(anchor="w", pady=(0, 8))
-        tk.Label(self.settings_tab,
-                 text="CATÁLOGO DE SERVIÇOS ONLINE\nChatGPT, Gemini e Claude: as versões gratuitas dos sites não fornecem, por si só, uma API gratuita para este aplicativo. Por isso, não aparecem como provedores automáticos. O Liman usa modelos locais nesta versão.",
-                 bg="#211b30", fg="#e4d8f5", wraplength=900, justify="left",
-                 padx=12, pady=10).pack(anchor="w", fill="x", pady=(0, 12))
+    def build_provider_page(self):
+        self.label(self.content, "Conecte suas IAs", 19, TEXT, True).pack(anchor="w")
+        self.label(self.content, "Modelos locais gratuitos pelo Ollama. Ative apenas os modelos que já baixou.",
+                   9, MUTED, wraplength=800, justify="left").pack(anchor="w", pady=(5, 14))
+        note = tk.Frame(self.content, bg="#211b30", padx=14, pady=12)
+        note.pack(fill="x", pady=(0, 12))
+        self.label(note, "DICA", 8, "#c6a9ff", True, bg="#211b30").pack(anchor="w")
+        self.label(note, "Com 8 GB de RAM, mantenha poucos modelos ativos para evitar lentidão. Modelos locais não precisam de chave API.",
+                   9, TEXT, bg="#211b30", wraplength=800, justify="left").pack(anchor="w", pady=(4, 0))
         self.provider_rows = []
-        for index, provider in enumerate(self.providers):
-            card = tk.Frame(self.settings_tab, bg="#1b1a27", padx=12, pady=10)
-            card.pack(fill="x", pady=5)
+        for provider in self.providers:
+            card = self.card(self.content, 12, 10)
+            card.pack(fill="x", pady=4)
             enabled = tk.BooleanVar(value=provider.get("enabled", False))
-            tk.Checkbutton(card, text="Ativar", variable=enabled, bg="#1b1a27", fg="white",
-                           selectcolor="#713bd1", activebackground="#1b1a27").grid(row=0, column=0, sticky="w")
+            tk.Checkbutton(card, text="Ativar", variable=enabled, bg=CARD, fg=TEXT,
+                           selectcolor=self.accent, activebackground=CARD, activeforeground=TEXT,
+                           font=("Segoe UI", 9)).grid(row=0, column=0, rowspan=2, padx=(0, 8))
             entries = {}
-            for col, (key, label, width) in enumerate([
-                ("name", "Nome", 15), ("base_url", "URL da API", 42), ("model", "Modelo", 28)
-            ], start=1):
-                tk.Label(card, text=label, bg="#1b1a27", fg="#c7a6ff").grid(row=0, column=col, sticky="w", padx=5)
-                entry = tk.Entry(card, width=width, bg="#292638", fg="white", insertbackground="white", relief="flat")
+            fields = [("name", "Nome", 22), ("base_url", "Endereço", 38), ("model", "Modelo", 25)]
+            for col, (key, title, width) in enumerate(fields, start=1):
+                self.label(card, title, 8, "#c6a9ff", bg=CARD).grid(row=0, column=col, sticky="w", padx=5)
+                entry = tk.Entry(card, width=width, bg="#302c3d", fg=TEXT, insertbackground="white",
+                                 relief="flat", font=("Segoe UI", 9))
                 entry.insert(0, provider.get(key, ""))
                 entry.grid(row=1, column=col, padx=5, pady=(4, 0), sticky="ew")
                 entries[key] = entry
             card.grid_columnconfigure(2, weight=2)
-            card.grid_columnconfigure(3, weight=1)
             self.provider_rows.append((enabled, entries))
-
-        bottom = tk.Frame(self.settings_tab, bg="#101018")
-        bottom.pack(fill="x", pady=12)
-        ttk.Button(bottom, text="Salvar provedores", command=self.save_providers).pack(side="left")
-        ttk.Button(bottom, text="Adicionar provedor", command=self.add_provider).pack(side="left", padx=8)
+        actions = tk.Frame(self.content, bg=BG)
+        actions.pack(fill="x", pady=12)
+        self.button(actions, "Salvar provedores", self.save_providers, True).pack(side="left")
+        self.button(actions, "Adicionar provedor", self.add_provider).pack(side="left", padx=8)
 
     def add_provider(self):
         self.providers.append({"name": "Novo modelo local", "base_url": "http://localhost:11434/v1",
                                "model": "nome-do-modelo", "enabled": False})
-        for child in self.settings_tab.winfo_children():
-            child.destroy()
-        self.build_settings_tab()
+        self.show_page("Provedores de IA")
 
     def save_providers(self):
         updated = []
         for enabled, entries in self.provider_rows:
             item = {key: entry.get().strip() for key, entry in entries.items()}
             item["enabled"] = enabled.get()
-            updated.append(item)
+            if item["name"] and item["base_url"] and item["model"]:
+                updated.append(item)
         self.providers = updated
-        self.save_config()
-        self.status.config(text="Provedores salvos", fg="#a8e6b0")
-        messagebox.showinfo("Salvo", "Modelos locais salvos. Nenhuma chave API é necessária.")
+        self.save_provider_config()
+        self.status.config(text="● Provedores salvos", fg="#8ed7a2")
+        messagebox.showinfo("Liman Code", "Configurações dos provedores salvas neste computador.")
+
+    def build_appearance_page(self):
+        self.label(self.content, "Personalize seu Liman Code", 19, TEXT, True).pack(anchor="w")
+        self.label(self.content, "Escolha sua cor favorita. Essa função é gratuita para todos.", 9, MUTED).pack(anchor="w", pady=(5, 18))
+        for name, values in THEMES.items():
+            row = tk.Frame(self.content, bg=CARD, padx=14, pady=12)
+            row.pack(fill="x", pady=5)
+            swatch = tk.Frame(row, bg=values["accent"], width=30, height=30)
+            swatch.pack(side="left", padx=(0, 12))
+            swatch.pack_propagate(False)
+            self.label(row, name, 10, TEXT, True, bg=CARD).pack(side="left")
+            chosen = "  ✓ Atual" if name == self.theme_name else ""
+            self.label(row, chosen, 9, "#a9e5b4", bg=CARD).pack(side="left", padx=8)
+            self.button(row, "Usar esta cor", lambda n=name: self.set_theme(n)).pack(side="right")
+
+    def set_theme(self, name):
+        self.theme_name = name
+        self.accent = THEMES[name]["accent"]
+        self.hover = THEMES[name]["hover"]
+        self.preferences["theme"] = name
+        self.save_preferences()
+        self.show_page("Aparência")
+
+    def build_plans_page(self):
+        self.label(self.content, "Escolha como quer usar o Liman Code", 19, TEXT, True).pack(anchor="w")
+        self.label(self.content, "Você pode continuar no plano gratuito. Assinar é opcional.", 9, MUTED).pack(anchor="w", pady=(5, 18))
+        row = tk.Frame(self.content, bg=BG)
+        row.pack(fill="x")
+        plans = [
+            ("GRÁTIS", "R$ 0", "100 créditos por dia", ["Criar projetos", "Configurações básicas", "Todas as cores do aplicativo"], "Plano para começar"),
+            ("PLUS", "R$ 29,90", "10.000 créditos", ["Mais créditos para conversar com as IAs", "Personalização gratuita", "Ferramentas do plano Plus"], "Conhecer o Plus"),
+            ("PRO", "R$ 19,90", "1.000 créditos", ["Plano para quem quer experimentar recursos Pro", "Personalização gratuita", "Ferramentas do plano Pro"], "Conhecer o Pro"),
+        ]
+        for name, price, credits, features, action in plans:
+            c = self.card(row, 14, 16)
+            c.pack(side="left", fill="both", expand=True, padx=(0, 9))
+            self.label(c, name, 10, self.accent, True, bg=CARD).pack(anchor="w")
+            self.label(c, price, 20, TEXT, True, bg=CARD).pack(anchor="w", pady=(8, 2))
+            self.label(c, credits, 9, MUTED, bg=CARD).pack(anchor="w")
+            tk.Frame(c, bg=BORDER, height=1).pack(fill="x", pady=13)
+            for feature in features:
+                self.label(c, "✓  " + feature, 8, TEXT, bg=CARD, wraplength=190, justify="left").pack(anchor="w", pady=4)
+            self.button(c, action, lambda p=name: self.plan_notice(p), name == "PLUS").pack(fill="x", pady=(16, 0))
+        note = self.card(self.content, 14, 12)
+        note.pack(fill="x", pady=(18, 0))
+        self.label(note, "Compras ainda não estão disponíveis", 10, TEXT, True, bg=CARD).pack(anchor="w")
+        self.label(note, "Estes valores e limites são uma prévia da proposta. O Liman Code ainda não processa pagamentos nem controla créditos de assinatura.",
+                   9, MUTED, bg=CARD, wraplength=800, justify="left").pack(anchor="w", pady=(4, 0))
+
+    def plan_notice(self, plan):
+        messagebox.showinfo("Plano " + plan, "A tela dos planos está em prévia. Nenhuma cobrança será feita nesta versão.")
+
+    def offer_plus(self):
+        if self.preferences.get("plus_offer_seen"):
+            return
+        self.preferences["plus_offer_seen"] = True
+        self.save_preferences()
+        answer = messagebox.askyesno("Liman Code", "Quer conhecer o plano Plus?\n\nVocê também pode continuar usando o plano Grátis.")
+        if answer:
+            self.show_page("Planos")
 
     def write_output(self, text, clear=False):
         self.output.configure(state="normal")
@@ -176,20 +364,20 @@ class LimanApp:
         if self.busy:
             return
         prompt = self.prompt.get("1.0", "end").strip()
-        if not prompt or prompt.startswith("Descreva seu projeto"):
+        if not prompt or prompt.startswith("Exemplo:"):
             messagebox.showwarning("Falta a descrição", "Escreva o que deseja criar primeiro.")
             return
         if OpenAI is None:
-            messagebox.showerror("Instale os requisitos", "Execute: py -m pip install -r requirements.txt")
+            messagebox.showerror("Dependência ausente", "A biblioteca de conexão não está instalada. Reinstale o Liman Code ou peça ajuda ao suporte.")
             return
         active = [p for p in self.providers if p.get("enabled")]
         if not active:
-            messagebox.showwarning("Nenhuma IA ativa", "Ative e salve pelo menos um provedor na aba Provedores de IA.")
-            self.tabs.select(self.settings_tab)
+            messagebox.showwarning("Nenhuma IA ativa", "Ative e salve pelo menos um provedor na tela Provedores de IA.")
+            self.show_page("Provedores de IA")
             return
         self.busy = True
         self.start_btn.configure(state="disabled")
-        self.status.config(text="Trabalhando...", fg="#ffd27d")
+        self.status.config(text="● Trabalhando...", fg="#ffd27d")
         self.write_output("\n=== NOVO PROJETO ===\n", clear=True)
         threading.Thread(target=self.run_agents, args=(prompt, active), daemon=True).start()
 
@@ -216,7 +404,6 @@ class LimanApp:
         if result is None:
             self.root.after(0, self.finish, "Nenhuma IA conseguiu responder.\n\n" + "\n".join(errors), False)
             return
-
         review = "\n\n=== REVISÃO ===\n"
         for reviewer in providers:
             if reviewer["name"] == used:
@@ -244,7 +431,9 @@ class LimanApp:
         self.write_output(result)
         self.busy = False
         self.start_btn.configure(state="normal")
-        self.status.config(text="Concluído" if success else "Falha", fg="#a8e6b0" if success else "#ff8b8b")
+        self.status.config(text="● Concluído" if success else "● Falha",
+                           fg="#8ed7a2" if success else "#ff8b8b")
+
 
 if __name__ == "__main__":
     root = tk.Tk()
