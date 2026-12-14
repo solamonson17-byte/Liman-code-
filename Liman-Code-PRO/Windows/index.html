@@ -50,9 +50,10 @@ form button{width:100%;margin-top:14px}.notice{font-size:11px;color:#829bbd;line
 <article class="panel">
 <div class="chathead"><div class="ai-dot"></div><div><h2>Liman AI</h2><div class="muted">Assistente do Liman Code PRO</div></div></div>
 <div id="messages" aria-live="polite"><div class="msg system">Olá! A interface da Liman AI está pronta para receber a conexão com um modelo de inteligência artificial.</div></div>
-<div class="composer"><input id="prompt" placeholder="Escreva sua mensagem..." aria-label="Mensagem para a IA"><button id="send">Enviar</button></div>
-<div class="status" id="aiStatus">IA ainda não conectada: para responder de verdade, falta configurar um servidor seguro com um provedor de IA. Não coloque chaves secretas nesta página.</div>
-<p class="notice">Esta versão mostra a interface de conversa. Ela não finge gerar respostas: o motor de IA será ativado na etapa de backend.</p>
+<div class="composer"><input id="prompt" placeholder="Pergunte qualquer coisa..." aria-label="Mensagem para a IA"><button id="send">Enviar</button></div>
+<button class="alt" id="voice" type="button">🎙️ Falar com a Liman AI</button>
+<div class="status" id="aiStatus">Conecte o servidor e configure sua chave da API para conversar com a IA.</div>
+<p class="notice">A Liman AI usa pesquisa na web para assuntos atuais quando necessário. O microfone depende do suporte do navegador.</p>
 </article>
 </section>
 <div class="footer">Liman Code PRO · Protótipo Windows · Versão Normal não alterada · Sem painel de administrador</div>
@@ -60,14 +61,33 @@ form button{width:100%;margin-top:14px}.notice{font-size:11px;color:#829bbd;line
 <script>
 const accountStatus=document.getElementById('accountStatus');
 document.getElementById('login').addEventListener('submit',e=>{e.preventDefault();accountStatus.textContent='Login ainda não está conectado. Nenhuma senha foi enviada ou armazenada.';});
-document.getElementById('guest').addEventListener('click',()=>{accountStatus.textContent='Modo convidado selecionado nesta demonstração. O histórico não será salvo.';});
+document.getElementById('guest').addEventListener('click',()=>{accountStatus.textContent='Modo convidado selecionado. Nesta versão, a conversa não é sincronizada com uma conta.';});
 const messages=document.getElementById('messages');
-document.getElementById('send').addEventListener('click',()=>{
+const aiStatus=document.getElementById('aiStatus');
+const history=[];
+function addMessage(role,text){const bubble=document.createElement('div');bubble.className='msg '+(role==='user'?'user':'system');bubble.textContent=text;messages.appendChild(bubble);messages.scrollTop=messages.scrollHeight;}
+async function sendMessage(){
  const field=document.getElementById('prompt');const value=field.value.trim();if(!value)return;
- const bubble=document.createElement('div');bubble.className='msg user';bubble.textContent=value;messages.appendChild(bubble);field.value='';
- const reply=document.createElement('div');reply.className='msg system';reply.textContent='Sua mensagem apareceu na interface. A Liman AI ainda precisa ser conectada ao servidor para gerar uma resposta.';messages.appendChild(reply);messages.scrollTop=messages.scrollHeight;
+ field.value='';addMessage('user',value);history.push({role:'user',content:value});
+ const send=document.getElementById('send');send.disabled=true;send.textContent='Pensando...';aiStatus.textContent='A Liman AI está pesquisando e preparando a resposta...';
+ try{
+  const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Erro ao acessar a IA.');
+  const answer=data.answer||'Não recebi uma resposta.';addMessage('assistant',answer);history.push({role:'assistant',content:answer});aiStatus.textContent='Liman AI conectada.';
+ }catch(error){const message=error.message.includes('Failed to fetch')?'Não consegui acessar o servidor. Abra o aplicativo pelo arquivo Abrir-Liman-Code-PRO.bat.':error.message;addMessage('assistant',message);aiStatus.textContent='Verifique se o servidor está aberto e se a chave da API foi configurada.';}
+ finally{send.disabled=false;send.textContent='Enviar';}
+}
+document.getElementById('send').addEventListener('click',sendMessage);
+document.getElementById('prompt').addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage();});
+document.getElementById('voice').addEventListener('click',()=>{
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){aiStatus.textContent='Reconhecimento de voz não é suportado neste navegador. Tente o Microsoft Edge.';return;}
+ const recognition=new SpeechRecognition();recognition.lang='pt-BR';recognition.interimResults=false;
+ recognition.onresult=e=>{document.getElementById('prompt').value=e.results[0][0].transcript;sendMessage();};
+ recognition.onerror=()=>{aiStatus.textContent='Não consegui reconhecer a fala. Verifique a permissão do microfone.';};
+ recognition.start();aiStatus.textContent='Estou ouvindo...';
 });
-document.getElementById('prompt').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('send').click();});
 const space=document.getElementById('space');
 for(let i=0;i<85;i++){const s=document.createElement('i');s.className='star';s.style.left=(Math.random()*100)+'%';s.style.top=(Math.random()*100)+'%';s.style.animationDelay=(Math.random()*4)+'s';space.appendChild(s);}
 </script></body></html>
