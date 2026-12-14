@@ -1,5 +1,6 @@
 import json
 import threading
+import urllib.request
 import tkinter as tk
 from tkinter import ttk, messagebox
 from pathlib import Path
@@ -361,6 +362,19 @@ class LimanApp:
         self.label(note, "Compras ainda não estão disponíveis", 10, TEXT, True, bg=CARD).pack(anchor="w")
         self.label(note, "Estes valores e limites são uma prévia da proposta. O Liman Code ainda não processa pagamentos nem controla créditos de assinatura.",
                    9, MUTED, bg=CARD, wraplength=800, justify="left").pack(anchor="w", pady=(4, 0))
+        self.button(note, "Testar conexão com Liman Codes Security", self.test_security_connection, True).pack(anchor="w", pady=(12, 0))
+
+    def test_security_connection(self):
+        url = "http://127.0.0.1:8000/health"
+        try:
+            with urllib.request.urlopen(url, timeout=3) as response:
+                data = json.loads(response.read().decode("utf-8"))
+            if data.get("status") == "online":
+                messagebox.showinfo("Liman Codes Security", "Conexão local estabelecida!\n\nServiço: " + data.get("service", "Liman Codes Security") + "\nStatus: ONLINE\n\nEste teste não resgata códigos nem ativa planos.")
+            else:
+                messagebox.showwarning("Liman Codes Security", "O servidor respondeu, mas não confirmou o status online.")
+        except Exception as exc:
+            messagebox.showerror("Liman Codes Security", "Não foi possível conectar ao servidor local.\n\nConfirme se o CMD do servidor continua aberto.\n\nDetalhe: " + str(exc))
 
     def plan_notice(self, plan):
         messagebox.showinfo("Plano " + plan, "A tela dos planos está em prévia. Nenhuma cobrança será feita nesta versão.")
