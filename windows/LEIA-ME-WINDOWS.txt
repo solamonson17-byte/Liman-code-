@@ -1,0 +1,26 @@
+LIMAN CODE - VERSAO WINDOWS (PROTOTIPO)
+
+O que estes arquivos fazem:
+- launcher.py abre a interface HTML numa janela propria usando pywebview.
+- GERAR-EXE.bat instala as dependencias e cria dist\LimanCode.exe.
+- criar_icone.py gera o icone do aplicativo.
+- INSTALAR-COM-INNO-SETUP.iss e uma receita opcional para criar um instalador com o Inno Setup.
+
+COMO GERAR:
+1. Instale Python para Windows (64 bits) e marque "Add Python to PATH".
+2. Abra esta pasta no Explorador de Arquivos.
+3. De dois cliques em GERAR-EXE.bat.
+4. Aguarde terminar. O executavel sera criado em dist\LimanCode.exe.
+
+PARA CRIAR O INSTALADOR:
+1. Instale o Inno Setup.
+2. Abra INSTALAR-COM-INNO-SETUP.iss no Inno Setup.
+3. Clique em Compile.
+4. O instalador sera criado na pasta dist.
+
+OBSERVACOES:
+- O executavel abre a interface atual em uma janela independente, sem barra de endereco.
+- O programa ainda e um prototipo visual. A conversa demonstrativa nao esta conectada a um modelo de IA real.
+- Historico, login real, sincronizacao, voz e funcoes administrativas ainda precisam de um backend.
+- O primeiro build precisa de internet para baixar as bibliotecas Python.
+- O Windows pode mostrar um aviso de aplicativo desconhecido porque o executavel ainda nao tem assinatura digital.
