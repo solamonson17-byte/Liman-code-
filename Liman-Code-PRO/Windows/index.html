@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050814">
+<title>Liman Code PRO — Windows</title>
+<style>
+:root{color-scheme:dark;--bg:#050814;--panel:#0d1730;--line:#28466f;--blue:#55baff;--cyan:#8be8ff;--text:#eef7ff;--muted:#9eb3d1}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#142b53 0,#080f22 43%,#03050c 100%);color:var(--text);font-family:Segoe UI,Arial,sans-serif}
+#space{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.star{position:absolute;width:2px;height:2px;border-radius:50%;background:#e9f8ff;box-shadow:0 0 7px #b7e9ff;animation:twinkle 3s ease-in-out infinite alternate}
+.galaxy{position:absolute;left:50%;top:115px;width:460px;height:230px;transform:translateX(-50%) rotate(-16deg);border-radius:50%;opacity:.8;filter:blur(1px);background:radial-gradient(ellipse at center,#fff 0%,#d8f4ff 2%,#83caff 5%,#547dce 12%,#7654b5 20%,#344a8b 34%,#1b2b57 48%,transparent 72%);box-shadow:0 0 55px #4d8dff55}
+.galaxy:before,.galaxy:after{content:"";position:absolute;inset:9% -8%;border-radius:50%;border:22px solid transparent;border-top-color:#9bcfff55;border-bottom-color:#9c8aff44;transform:rotate(-22deg);filter:blur(7px);animation:spin 65s linear infinite}
+.galaxy:after{inset:20% -15%;border-width:13px;border-top-color:#c3eaff44;border-bottom-color:#789bff44;animation-direction:reverse;animation-duration:85s}
+@keyframes twinkle{to{opacity:.25;transform:scale(.65)}}@keyframes spin{to{transform:rotate(338deg)}}
+.shell{position:relative;z-index:1;max-width:1120px;margin:auto;padding:28px 22px 50px}
+header{text-align:center;padding:10px 0 26px}.logo{width:94px;height:94px;object-fit:contain;filter:drop-shadow(0 0 22px #498dff77)}
+.vip{display:inline-block;border:1px solid #6acaff77;border-radius:20px;padding:6px 14px;color:#a9e5ff;font-size:11px;letter-spacing:3px;margin-top:12px}
+h1{font-size:clamp(30px,5vw,45px);margin:12px 0 5px}h1 span{color:#8ad7ff}.subtitle{color:#b3c6df;margin:0}
+.columns{display:grid;grid-template-columns: minmax(270px,.8fr) minmax(340px,1.2fr);gap:18px}
+.panel{background:linear-gradient(145deg,#0c1930ed,#080f20ed);border:1px solid #5b9bd544;border-radius:20px;padding:22px;box-shadow:0 18px 60px #0008;backdrop-filter:blur(12px)}
+h2{font-size:19px;margin:0 0 8px}.muted{color:var(--muted);font-size:13px;line-height:1.55}
+label{display:block;color:#c4d9f3;font-size:13px;margin:14px 0 6px}input,textarea{width:100%;border:1px solid #36577f;border-radius:11px;background:#050d1c;color:white;padding:13px;font:inherit;outline:none}input:focus,textarea:focus{border-color:var(--cyan)}
+button{border:0;border-radius:11px;background:linear-gradient(100deg,#1769d2,#24a9ed);color:white;padding:12px 16px;font-weight:700;cursor:pointer}button.alt{width:100%;margin-top:10px;background:#152743;border:1px solid #42648d}
+form button{width:100%;margin-top:14px}.notice{font-size:11px;color:#829bbd;line-height:1.5;margin-top:14px}
+.chathead{display:flex;align-items:center;gap:12px;margin-bottom:15px}.ai-dot{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,white,#68cfff 18%,#2459be 55%,#11123c);box-shadow:0 0 20px #299fff88}
+#messages{height:260px;overflow:auto;border:1px solid #243d60;border-radius:13px;background:#050b18;padding:13px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.5;white-space:pre-wrap}.system{background:#142744;color:#c7e8ff;align-self:flex-start}.user{background:#15528d;color:white;align-self:flex-end}
+.composer{display:flex;gap:9px;margin-top:11px}.composer input{min-width:0}.composer button{white-space:nowrap}
+.status{padding:10px;border-radius:10px;background:#13233a;color:#b6dfff;font-size:12px;margin-top:12px}
+.footer{text-align:center;color:#8296b4;font-size:11px;margin-top:20px}
+@media(max-width:760px){.columns{grid-template-columns:1fr}.galaxy{top:130px;width:330px;height:170px}.shell{padding:18px 14px 35px}.panel{padding:18px}}
+</style></head>
+<body>
+<div id="space"><div class="galaxy"></div></div>
+<main class="shell">
+<header>
+<img class="logo" src="https://gen.krea.ai/images/provenance/63dadd19-70ea-4f4b-9881-dc78a00b306f/0-78836aeddc1d.png?redirectUrl=https%3A%2F%2Fchatgpt.com%2Fc%2F6b201935-1f18-83e9-9813-d3c02e2753fa" alt="Logo original Liman Code">
+<div><span class="vip">VERSÃO VIP</span></div>
+<h1>Boas-vindas à <span>versão Pro</span></h1><p class="subtitle">Seu espaço de criação com inteligência artificial.</p>
+</header>
+<section class="columns">
+<article class="panel">
+<h2>Acesse sua conta</h2><p class="muted">Entre para continuar ou experimente como convidado.</p>
+<form id="login"><label for="email">E-mail</label><input id="email" type="email" placeholder="seu@email.com" autocomplete="username"><label for="password">Senha</label><input id="password" type="password" placeholder="Senha" autocomplete="current-password"><button type="submit">Entrar</button></form>
+<button class="alt" id="guest">Quero ser apenas um convidado</button>
+<div class="status" id="accountStatus">Demonstração: autenticação ainda não conectada. Não use sua senha real aqui.</div>
+<p class="notice">Login, Google, histórico sincronizado, assinatura e pagamentos ainda precisam de backend seguro. Nenhuma senha é enviada ou salva por esta tela.</p>
+</article>
+<article class="panel">
+<div class="chathead"><div class="ai-dot"></div><div><h2>Liman AI</h2><div class="muted">Assistente do Liman Code PRO</div></div></div>
+<div id="messages" aria-live="polite"><div class="msg system">Olá! A interface da Liman AI está pronta para receber a conexão com um modelo de inteligência artificial.</div></div>
+<div class="composer"><input id="prompt" placeholder="Escreva sua mensagem..." aria-label="Mensagem para a IA"><button id="send">Enviar</button></div>
+<div class="status" id="aiStatus">IA ainda não conectada: para responder de verdade, falta configurar um servidor seguro com um provedor de IA. Não coloque chaves secretas nesta página.</div>
+<p class="notice">Esta versão mostra a interface de conversa. Ela não finge gerar respostas: o motor de IA será ativado na etapa de backend.</p>
+</article>
+</section>
+<div class="footer">Liman Code PRO · Protótipo Windows · Versão Normal não alterada · Sem painel de administrador</div>
+</main>
+<script>
+const accountStatus=document.getElementById('accountStatus');
+document.getElementById('login').addEventListener('submit',e=>{e.preventDefault();accountStatus.textContent='Login ainda não está conectado. Nenhuma senha foi enviada ou armazenada.';});
+document.getElementById('guest').addEventListener('click',()=>{accountStatus.textContent='Modo convidado selecionado nesta demonstração. O histórico não será salvo.';});
+const messages=document.getElementById('messages');
+document.getElementById('send').addEventListener('click',()=>{
+ const field=document.getElementById('prompt');const value=field.value.trim();if(!value)return;
+ const bubble=document.createElement('div');bubble.className='msg user';bubble.textContent=value;messages.appendChild(bubble);field.value='';
+ const reply=document.createElement('div');reply.className='msg system';reply.textContent='Sua mensagem apareceu na interface. A Liman AI ainda precisa ser conectada ao servidor para gerar uma resposta.';messages.appendChild(reply);messages.scrollTop=messages.scrollHeight;
+});
+document.getElementById('prompt').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('send').click();});
+const space=document.getElementById('space');
+for(let i=0;i<85;i++){const s=document.createElement('i');s.className='star';s.style.left=(Math.random()*100)+'%';s.style.top=(Math.random()*100)+'%';s.style.animationDelay=(Math.random()*4)+'s';space.appendChild(s);}
+</script></body></html>
