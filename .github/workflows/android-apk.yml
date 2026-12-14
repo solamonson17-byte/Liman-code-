@@ -1,33 +1,39 @@
-name: Build Android APK
+name: Build Liman Code PRO Android APK
 
 on:
   workflow_dispatch:
   push:
+    branches:
+      - liman-code-pro
     paths:
-      - "android/**"
+      - "Liman-Code-PRO/Android/**"
       - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar código
+      - name: Checkout
         uses: actions/checkout@v4
-      - name: Configurar Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - name: Configurar Gradle
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Compilar APK de teste
-        working-directory: android
-        run: gradle :app:assembleDebug
-      - name: Publicar APK como artefato
+      - name: Build debug APK
+        working-directory: Liman-Code-PRO/Android
+        run: gradle assembleDebug
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Liman-AI-Code-Android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Liman-Code-PRO-APK
+          path: Liman-Code-PRO/Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
