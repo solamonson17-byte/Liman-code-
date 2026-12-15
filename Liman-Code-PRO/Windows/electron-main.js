@@ -1,9 +1,10 @@
-import "dotenv/config";
 import { app, BrowserWindow, ipcMain, shell } from "electron";
 import OpenAI from "openai";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import dotenv from "dotenv";
 const here = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.join(here, ".env") });
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280, height: 820, minWidth: 900, minHeight: 620,
