@@ -14,10 +14,13 @@ Projeto Android inicial, separado do aplicativo Liman Code Normal.
 - Interface azul holográfica, tela de acesso e modo convidado.
 - Logo Krea carregada pela internet.
 
-## Limitações desta primeira versão
+## Atualizações planejadas
+A versão Android deverá compartilhar com Windows e iOS o sistema de chave comprada no site LIMAN, válida por 20 minutos, login, modo convidado sem histórico e histórico sincronizado para contas autenticadas.
+
+## Limitações atuais
 - É um projeto-fonte Android Studio, não um APK pronto.
-- Login, Google, histórico sincronizado, cobrança e validação de assinatura não estão conectados.
-- A tela informa que o login é demonstrativo; não use uma senha real.
+- Login, Google, histórico sincronizado, cobrança e validação de assinatura ainda não estão conectados.
+- A ativação de chave de 20 minutos ainda depende do backend e do site de vendas.
 - A imagem da logo carrega de um endereço externo e precisa de internet.
 
-Não coloque senhas, chaves de API ou credenciais no aplicativo. Autenticação e assinaturas devem ser verificadas em servidor seguro.
+Não coloque senhas, códigos Owner, chaves de API ou credenciais no aplicativo. Autenticação, expiração de chaves e permissões devem ser verificadas em servidor seguro. O código Owner compartilhado na conversa não foi incluído.
