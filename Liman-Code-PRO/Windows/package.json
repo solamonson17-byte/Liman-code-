@@ -1,12 +1,44 @@
 {
-  "name": "liman-code-pro-windows",
-  "version": "0.3.0",
+  "name": "liman-code-pro",
+  "version": "1.0.0",
   "private": true,
+  "description": "Aplicativo desktop Liman Code PRO para Windows",
   "type": "module",
-  "scripts": { "start": "node server.js" },
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
   "dependencies": {
     "dotenv": "^16.4.7",
-    "express": "^4.21.2",
     "openai": "^4.77.0"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.liman.codepro",
+    "productName": "Liman Code PRO",
+    "directories": { "output": "dist" },
+    "files": [
+      "electron-main.js",
+      "preload.cjs",
+      "index.html",
+      "assets/**/*",
+      "package.json",
+      "node_modules/**/*",
+      ".env"
+    ],
+    "win": {
+      "target": ["nsis"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Liman Code PRO"
+    }
   }
 }
