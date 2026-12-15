@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071126">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Liman PRO">
+<title>Liman Code PRO — iOS</title>
+<style>
+:root{color-scheme:dark;--blue:#4da3ff;--cyan:#69e5ff;--panel:rgba(9,20,45,.82)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Segoe UI,Arial,sans-serif;color:#eef6ff;background:radial-gradient(ellipse at 50% 5%,#123d78 0,#091a38 38%,#030814 78%);overflow-x:hidden}
+#stars{position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 20px 30px,#fff9 50%,transparent 60%),radial-gradient(1px 1px at 90px 110px,#8bdfff 50%,transparent 60%),radial-gradient(1px 1px at 160px 70px,#fff8 50%,transparent 60%);background-size:220px 180px;animation:drift 35s linear infinite;opacity:.55}
+@keyframes drift{to{transform:translateY(-180px)}}@keyframes pulse{50%{box-shadow:0 0 65px #279aff88,0 0 120px #7654ff44}}
+main{position:relative;max-width:1050px;margin:auto;padding:34px 20px 50px}.top{text-align:center}.logo{width:116px;height:116px;object-fit:contain;border-radius:25px;filter:drop-shadow(0 0 24px #398dff66)}h1{font-size:clamp(30px,5vw,48px);margin:14px 0 4px;letter-spacing:1px}h1 span{color:#72c7ff}.vip{display:inline-block;border:1px solid #67baff88;border-radius:999px;padding:6px 14px;color:#a8dcff;font-size:12px;letter-spacing:2px;margin:10px}.sub{color:#b6c9e4;margin:8px 0 25px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:stretch}.panel{background:var(--panel);border:1px solid #6ab8ff40;border-radius:22px;padding:26px;backdrop-filter:blur(15px);box-shadow:0 15px 55px #0007}.orb{width:160px;height:160px;margin:5px auto 22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e4f8ff,#70caff 10%,#2766d9 38%,#301c91 68%,#080f2b 78%);box-shadow:0 0 45px #3e9dff99,inset -15px -20px 40px #050a27;animation:pulse 4s ease-in-out infinite}.panel h2{margin:0 0 8px}.muted{color:#a9bdd8;font-size:14px;line-height:1.55}label{display:block;font-size:13px;color:#c7ddf6;margin:14px 0 6px}input{width:100%;padding:13px 14px;border:1px solid #5488bb77;border-radius:11px;background:#07152b;color:white;outline:none}input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #4cbcff22}button{width:100%;padding:13px;border:0;border-radius:11px;margin-top:12px;font-weight:700;cursor:pointer;background:linear-gradient(100deg,#276bdc,#4d9fff);color:white}button.secondary{background:#152b4a;border:1px solid #5b8ec177;color:#d8eaff}.note{font-size:12px;color:#91a8c8;line-height:1.5;margin-top:15px}.features{display:grid;gap:12px;margin-top:20px}.feature{padding:13px;border-radius:13px;background:#102748a8;border:1px solid #5daaff25}.feature b{display:block;margin-bottom:4px}.price{font-size:30px;font-weight:800;color:#8bd3ff;margin:8px 0}.price small{font-size:13px;color:#a9bdd8;font-weight:400}.status{margin-top:14px;padding:12px;border-radius:10px;background:#102748;color:#bfe7ff;font-size:13px;display:none}.footer{text-align:center;color:#7f96b8;font-size:12px;margin-top:22px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.panel{padding:22px}}
+</style>
+</head>
+<body><div id="stars"></div><main>
+<header class="top">
+<img class="logo" src="https://gen.krea.ai/images/provenance/63dadd19-70ea-4f4b-9881-dc78a00b306f/0-78836aeddc1d.png?redirectUrl=https%3A%2F%2Fchatgpt.com%2Fc%2F6b201935-1f18-83e9-9813-d3c02e2753fa" alt="Logo Liman Code PRO criada na Krea">
+<div><span class="vip">VERSÃO VIP</span></div>
+<h1>Boas-vindas à <span>versão Pro</span></h1><p class="sub">Seu espaço de criação com inteligência artificial.</p>
+</header>
+<section class="layout">
+<div class="panel">
+<div class="orb" aria-hidden="true"></div>
+<h2>Entre na sua conta</h2><p class="muted">Acesse sua experiência Liman Code PRO.</p>
+<form id="login">
+<label for="email">E-mail</label><input id="email" type="email" placeholder="seu@email.com" autocomplete="username">
+<label for="password">Senha</label><input id="password" type="password" placeholder="Sua senha" autocomplete="current-password">
+<button type="submit">Entrar</button>
+</form>
+<button class="secondary" id="guest">Quero ser apenas um convidado</button>
+<div class="status" id="status" role="status"></div>
+<p class="note">Protótipo iOS: login, histórico e ativação de chave ainda precisam de um servidor seguro. Não use credenciais reais nesta demonstração.</p>
+</div>
+<aside class="panel">
+<h2>Conheça o Pro</h2><p class="muted">Uma interface premium para suas ideias, estudos e projetos.</p>
+<div class="features">
+<div class="feature"><b>✦ Recursos avançados</b><span class="muted">Espaço preparado para os modelos Pro.</span></div>
+<div class="feature"><b>◷ Histórico da conta</b><span class="muted">O salvamento será ativado após a integração segura de contas.</span></div>
+<div class="feature"><b>◉ Modo convidado</b><span class="muted">Experimente sem criar conta; esta sessão não salva histórico.</span></div>
+</div>
+<div class="price">R$ 49,90 <small>/ mês (preço planejado)</small></div>
+<p class="muted">Preço demonstrativo. Nenhuma cobrança ou assinatura está ativa neste protótipo.</p>
+</aside>
+</section>
+<div class="footer">Liman Code PRO · Versão iOS · Protótipo</div>
+</main>
+<script>
+const statusBox=document.getElementById('status');
+function show(message){statusBox.textContent=message;statusBox.style.display='block';}
+document.getElementById('login').addEventListener('submit',e=>{e.preventDefault();show('Login ainda não conectado. Esta demonstração não envia nem armazena sua senha.');});
+document.getElementById('guest').addEventListener('click',()=>{show('Modo convidado iniciado nesta demonstração. O histórico não será salvo.');});
+</script></body></html>
