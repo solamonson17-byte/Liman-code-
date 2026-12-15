@@ -7,19 +7,20 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist node_modules (
-  echo Instalando os componentes necessarios...
-  call npm install
-  if errorlevel 1 pause & exit /b 1
+echo Verificando os componentes necessarios...
+call npm install
+if errorlevel 1 (
+  echo Nao foi possivel instalar os componentes.
+  pause
+  exit /b 1
 )
 if not exist .env (
   copy .env.example .env >nul
   echo.
   echo Foi criado o arquivo .env.
-  echo Abra-o no Bloco de Notas e configure OPENAI_API_KEY.
+  echo Configure OPENAI_API_KEY no Bloco de Notas.
   echo Nunca compartilhe esse arquivo.
   notepad .env
-  pause
 )
 call npm start
 pause
