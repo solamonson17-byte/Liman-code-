@@ -24,7 +24,7 @@ Projeto separado da versão Normal, na branch `liman-code-pro`.
 2. Faça uma cópia de `.env.example` com o nome `.env` (o lançador tenta fazer isso automaticamente).
 3. Abra `.env` no Bloco de Notas e configure a chave da API localmente. Nunca publique ou envie esse arquivo.
 4. Dê dois cliques em `Abrir-Liman-Code-PRO.bat`.
-5. Na primeira execução, o programa instala as dependências. Depois abre em http://localhost:3000.
+5. Na primeira execução, o programa instala/atualiza as dependências. Depois abre em http://localhost:3000.\n6. Para criar um atalho na área de trabalho, dê dois cliques em `Criar-Atalho-Liman-Code-PRO.bat`.
 
 ## Limites e segurança
 - Login, Google, histórico em nuvem, pagamento, ativação de chaves de 20 minutos e permissões Owner ainda não estão implementados.
