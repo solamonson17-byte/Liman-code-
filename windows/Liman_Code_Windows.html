@@ -226,5 +226,16 @@ window.logout = async function(){
   $("sendCodeBtn").disabled=false;$("verifyCodeBtn").disabled=false;
   $("userEmail").textContent="";pendingTokenId="";pendingVerificationUserId="";verificationStep=false;window.limanGuestMode=false;currentUser=null;isGuest=false;currentConversationId=null;activeMessages=[];showError("Você saiu da sua conta.");
 };
-try{const user=await account.get();enterApp(user)}catch(e){}
+try{
+  const user=await account.get();
+  if(user.emailVerification){enterApp(user)}
+  else{
+    const verification=await account.createEmailVerificationOTP();
+    pendingVerificationUserId=verification.userId;verificationStep=true;
+    $("loginEmail").value=user.email||"";$("loginEmail").disabled=true;
+    $("sendCodeBtn").classList.add("hidden");$("codeArea").classList.remove("hidden");
+    $("loginOtp").placeholder="Código de verificação do e-mail";
+    showError("Sua sessão existe, mas o e-mail ainda não foi verificado. Enviamos um código de 6 números; ele vale por 15 minutos.");
+  }
+}catch(e){}
 </script></body></html>
