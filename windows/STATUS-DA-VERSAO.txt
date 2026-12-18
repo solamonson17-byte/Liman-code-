@@ -1,0 +1,24 @@
+LIMAN CODE DESKTOP — ESTADO DO PROJETO
+
+Já implementado no código:
+- Interface desktop em janela própria (pywebview).
+- Login Appwrite por código de e-mail.
+- Modo convidado, sem histórico salvo.
+- Biblioteca de conversas para contas autenticadas (precisa de teste real no Appwrite).
+- Chat local com Qwen2.5-Coder 1.5B e DeepSeek-Coder 1.3B pelo Ollama.
+- Indicador de conexão do Ollama.
+- Painel administrativo visual, bloqueado por padrão.
+- Função de verificação de proprietário preparada em functions/owner-check.
+
+Ainda depende de configuração/teste:
+- Entrega do código de login por e-mail no Appwrite.
+- Publicar a função owner-check e definir OWNER_USER_ID como variável secreta.
+- Ligar a função ao aplicativo para liberar o painel Admin.
+- Validar salvamento e abertura da Biblioteca.
+- Astra 7.1, plugins, pagamentos, planos e créditos reais.
+- Gerar e testar o EXE/ZIP em um Windows real.
+
+IMPORTANTE:
+- O painel Admin permanece bloqueado até existir verificação no servidor.
+- Não coloque API keys, senhas ou códigos de e-mail no HTML ou no GitHub.
+- O ZIP portátil só pode ser gerado depois que GERAR-EXE.bat criar dist/LimanCode.exe.
