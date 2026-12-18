@@ -26,7 +26,7 @@ select{width:100%;background:#090611;color:white;border:1px solid #49315e;border
 <button data-page="library">▤ Biblioteca</button>
 <button id="adminTab" class="hidden" data-page="admin">♛ Admin</button>
 </nav><div class="sidefoot">Liman Code • Windows<br>Seu espaço de inteligência artificial</div></aside>
-<main><header class="top"><div><div class="eyebrow">LIMAN CODE • CENTRAL DE COMANDO</div><h1 id="pageTitle">Menu</h1></div><div style="display:flex;align-items:center;gap:10px"><span id="userEmail" class="muted"></span><button onclick="logout()">Sair</button><div class="status">● Interface ativa</div></div></header>
+<main><header class="top"><div><div class="eyebrow">LIMAN CODE • CENTRAL DE COMANDO</div><h1 id="pageTitle">Menu</h1></div><div style="display:flex;align-items:center;gap:10px"><span id="userEmail" class="muted"></span><button onclick="logout()">Sair</button><div class="status" id="appStatus">● Verificando serviços...</div></div></header>
 <section id="menu" class="page show"><div class="hero"><div class="eyebrow">BEM-VINDO AO LIMAN CODE</div><h2>O que vamos criar hoje?</h2><p>Converse com modelos de IA, organize seus arquivos na Biblioteca e use ferramentas do Liman.</p><button class="primary" onclick="showPage('chat')">Começar novo chat</button></div><div class="cards"><div class="card"><div class="symbol">✧</div><h3>Novo chat</h3><p>Escolha o modelo de inteligência artificial para iniciar uma conversa.</p><button onclick="showPage('chat')">Abrir</button></div><div class="card"><div class="symbol">▤</div><h3>Biblioteca</h3><p>Área para organizar arquivos, imagens e criações.</p><button onclick="showPage('library')">Abrir</button></div><div class="card"><div class="symbol">↗</div><h3>Aplicativos</h3><p>Atalhos que você pode abrir quando solicitar.</p><button onclick="openWhatsApp()">Abrir WhatsApp</button></div></div></section>
 <section id="chat" class="page"><div class="panel"><div class="eyebrow">NOVA CONVERSA</div><h2>Escolha seu modelo</h2><label for="modelSelect" class="muted">Modelo de IA</label><select id="modelSelect" onchange="modelChanged()"><option value="Liman Cout-Mini">Liman Cout-Mini • Leve</option><option value="Liman Cout-Code">Liman Cout-Code • Programação</option><option value="Liman Cout-TGA Astra 7.1">Liman Cout-TGA Astra 7.1 • Premium</option></select><div id="modelInfo" class="notice">Modelo selecionado: Liman Cout-Mini. A conexão com o cérebro de IA será configurada.</div><div id="premiumInfo" class="notice premium hidden"><strong>Liman Cout-TGA Astra 7.1 <span class="tag">PAGO</span></strong><p>Plano premium planejado: conversas avançadas, criação de imagens, criação de vídeos e ferramentas de agente. Esses recursos ainda precisam ser conectados e não estão ativos neste protótipo.</p></div><div class="chatlog" id="chatlog"><div class="bubble">Olá! Escolha um modelo acima e escreva sua mensagem. A resposta real será ativada quando conectarmos o modelo.</div></div><div class="compose"><input id="message" placeholder="Escreva sua mensagem..." onkeydown="if(event.key==='Enter')sendMessage()"><button onclick="sendMessage()">Enviar</button></div></div></section>
 <section id="library" class="page"><div class="panel"><div class="eyebrow">SEUS CONTEÚDOS</div><h2>Biblioteca</h2><p class="muted">Suas conversas ficam salvas na sua conta e só você pode acessá-las.</p><div id="libraryStatus" class="notice">Carregando suas conversas...</div><div id="conversationList" class="cards"></div></div></section>
@@ -75,6 +75,7 @@ function enterApp(user){
   currentConversationId=null;activeMessages=[];
   $("chatlog").innerHTML="<div class=\"bubble\">Olá! Sou o Liman Code. Escolha um modelo e envie sua primeira mensagem.</div>";
   loadLibrary();
+  checkOllama();
 }
 
 window.enterGuest=function(){
@@ -82,8 +83,17 @@ window.enterGuest=function(){
   $("gate").style.display="none";$("app").style.display="grid";$("userEmail").textContent="Convidado";
   $("adminTab").classList.add("hidden");$("libraryStatus").textContent="Modo convidado: o histórico não é salvo.";
   $("conversationList").innerHTML="";$("chatlog").innerHTML="<div class=\"bubble\">Olá! Você está no modo convidado. Suas conversas não serão salvas.</div>";
-  showPage("menu");
+  showPage("menu");checkOllama();
 };
+
+async function checkOllama(){
+  const status=$("appStatus");
+  try{
+    const response=await fetch("http://localhost:11434/api/tags");
+    if(!response.ok)throw new Error("offline");
+    status.textContent="● Ollama conectado";
+  }catch(error){status.textContent="● Ollama não detectado";}
+}
 
 async function loadLibrary(){
   const status=$("libraryStatus"), list=$("conversationList");
