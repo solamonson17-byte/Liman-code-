@@ -51,6 +51,22 @@ document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',(
 function modelChanged(){const v=document.getElementById('modelSelect').value;const premium=v==='Liman Cout-TGA Astra 7.1';document.getElementById('premiumInfo').classList.toggle('hidden',!premium);document.getElementById('modelInfo').classList.toggle('hidden',premium);if(premium)document.getElementById('premiumInfo').classList.remove('hidden');else document.getElementById('modelInfo').textContent=v==='Liman Cout-Mini'?'Liman Cout-Mini usa o Qwen2.5-Coder local do Ollama.':'Liman Cout-Code usa o DeepSeek-Coder local do Ollama.'}
 function sendMessage(){window.handleSendMessage?.()}
 function openWhatsApp(){window.open('https://web.whatsapp.com/','_blank','noopener,noreferrer')}
+function showGateMessage(message){const el=document.getElementById('loginError');if(el)el.textContent=message}
+window.enterGuest=function(){
+  const gate=document.getElementById('gate'),app=document.getElementById('app');
+  if(!gate||!app){showGateMessage('Não foi possível abrir o aplicativo. Feche e abra novamente.');return}
+  gate.style.display='none';app.style.display='grid';
+  const email=document.getElementById('userEmail');if(email)email.textContent='Convidado';
+  const admin=document.getElementById('adminTab');if(admin)admin.classList.add('hidden');
+  const status=document.getElementById('libraryStatus');if(status)status.textContent='Modo convidado: suas conversas não serão salvas.';
+  const list=document.getElementById('conversationList');if(list)list.innerHTML='';
+  const log=document.getElementById('chatlog');if(log)log.innerHTML='<div class="bubble">Olá! Você está no modo convidado. Suas conversas não serão salvas.</div>';
+  if(typeof window.showPage==='function')window.showPage('menu');
+  const appStatus=document.getElementById('appStatus');if(appStatus)appStatus.textContent='● Verificando Ollama...';
+  fetch('http://localhost:11434/api/tags').then(r=>{if(!r.ok)throw new Error();if(appStatus)appStatus.textContent='● Ollama conectado'}).catch(()=>{if(appStatus)appStatus.textContent='● Ollama não detectado'});
+};
+window.requestLogin=window.requestLogin||function(){showGateMessage('O serviço de login não carregou. Verifique a conexão com a internet e abra o Liman Code novamente.')};
+window.verifyLogin=window.verifyLogin||function(){showGateMessage('O serviço de login não carregou. Verifique a conexão com a internet e abra o Liman Code novamente.')};
 </script>
 <script type="module">
 import { Client, Account, ID, TablesDB, Query, Permission, Role } from "https://cdn.jsdelivr.net/npm/appwrite@17.0.2/+esm";
@@ -78,13 +94,7 @@ function enterApp(user){
   checkOllama();
 }
 
-window.enterGuest=function(){
-  isGuest=true;currentUser=null;currentConversationId=null;activeMessages=[];ownerSession=false;
-  $("gate").style.display="none";$("app").style.display="grid";$("userEmail").textContent="Convidado";
-  $("adminTab").classList.add("hidden");$("libraryStatus").textContent="Modo convidado: o histórico não é salvo.";
-  $("conversationList").innerHTML="";$("chatlog").innerHTML="<div class=\"bubble\">Olá! Você está no modo convidado. Suas conversas não serão salvas.</div>";
-  showPage("menu");checkOllama();
-};
+// O modo convidado é inicializado pelo script principal para funcionar mesmo se o módulo Appwrite não carregar.
 
 async function checkOllama(){
   const status=$("appStatus");
@@ -177,7 +187,7 @@ window.requestLogin = async function(){
     const token=await account.createEmailToken({userId:ID.unique(),email});
     pendingTokenId=token.$id;$("codeArea").classList.remove("hidden");
     $("loginEmail").disabled=true;$("sendCodeBtn").classList.add("hidden");
-    showError("Código enviado. Confira sua caixa de entrada e o spam.");$("loginOtp").focus();
+    showError("Solicitação aceita pelo Appwrite. Se o e-mail não chegar, confira spam e a configuração SMTP/entrega de e-mails do projeto.");$("loginOtp").focus();
   }catch(error){showError("O Appwrite não aceitou o envio: "+(error.message || "erro desconhecido")+". Confira Auth > Providers > Email/Password e a entrega de e-mails do projeto.");$("sendCodeBtn").disabled=false}
 };
 window.verifyLogin = async function(){
