@@ -8,8 +8,9 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 DefaultDirName={autopf}\Liman Code
 DefaultGroupName=Liman Code
-OutputDir=..\\dist
+OutputDir=..\dist
 OutputBaseFilename=LimanCode-Setup
+SetupIconFile=..\assets\liman.ico
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
@@ -17,7 +18,7 @@ PrivilegesRequired=lowest
 UninstallDisplayIcon={app}\{#MyAppExeName}
 
 [Files]
-Source: "dist\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Liman Code"; Filename: "{app}\{#MyAppExeName}"
