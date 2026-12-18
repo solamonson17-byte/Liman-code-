@@ -3,7 +3,6 @@ run-name: Build Windows installer
 
 on:
   push:
-    branches: [main]
     paths:
       - "windows/**"
       - "assets/**"
