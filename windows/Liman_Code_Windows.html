@@ -19,14 +19,14 @@ select{width:100%;background:#090611;color:white;border:1px solid #49315e;border
 @media(max-width:760px){#app{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid #2b1b3c}.nav{grid-template-columns:repeat(2,minmax(0,1fr))}.sidefoot{display:none}main{padding:18px}}
 </style></head>
 <body>
-<section id="gate"><div class="login"><div class="brand">LIMAN CODE<small>VERSÃO WINDOWS</small></div><h2>Bem-vindo</h2><p class="muted">Entre para abrir seu espaço Liman.</p><input id="loginCode" class="field" type="password" placeholder="Código de acesso"><button class="primary" style="width:100%" onclick="login()">Entrar</button><p id="loginError" class="muted"></p><p class="muted">Protótipo local. A autenticação segura será feita pelo servidor numa etapa futura.</p></div></section>
+<section id="gate"><div class="login"><div class="brand">LIMAN CODE<small>VERSÃO WINDOWS</small></div><h2>Bem-vindo</h2><p class="muted">Entre com seu e-mail. Enviaremos um código de 6 números.</p><input id="loginEmail" class="field" type="email" autocomplete="email" placeholder="Seu e-mail"><button id="sendCodeBtn" class="primary" style="width:100%" onclick="requestLogin()">Enviar código</button><div id="codeArea" class="hidden"><input id="loginOtp" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Código de 6 números"><button id="verifyCodeBtn" class="primary" style="width:100%" onclick="verifyLogin()">Confirmar código</button></div><p id="loginError" class="muted" role="status"></p><p class="muted">O código é temporário e pode ser usado uma única vez.</p></div></section>
 <div id="app"><aside class="side"><div class="brand">LIMAN CODE<small>ASSISTENTE INTELIGENTE</small></div><nav class="nav">
 <button class="active" data-page="menu">⌂ Menu</button>
 <button data-page="chat">✧ Novo chat</button>
 <button data-page="library">▤ Biblioteca</button>
 <button id="adminTab" class="hidden" data-page="admin">♛ Admin</button>
 </nav><div class="sidefoot">Liman Code • Windows<br>Seu espaço de inteligência artificial</div></aside>
-<main><header class="top"><div><div class="eyebrow">LIMAN CODE • CENTRAL DE COMANDO</div><h1 id="pageTitle">Menu</h1></div><div class="status">● Interface ativa</div></header>
+<main><header class="top"><div><div class="eyebrow">LIMAN CODE • CENTRAL DE COMANDO</div><h1 id="pageTitle">Menu</h1></div><div style="display:flex;align-items:center;gap:10px"><span id="userEmail" class="muted"></span><button onclick="logout()">Sair</button><div class="status">● Interface ativa</div></div></header>
 <section id="menu" class="page show"><div class="hero"><div class="eyebrow">BEM-VINDO AO LIMAN CODE</div><h2>O que vamos criar hoje?</h2><p>Converse com modelos de IA, organize seus arquivos na Biblioteca e use ferramentas do Liman.</p><button class="primary" onclick="showPage('chat')">Começar novo chat</button></div><div class="cards"><div class="card"><div class="symbol">✧</div><h3>Novo chat</h3><p>Escolha o modelo de inteligência artificial para iniciar uma conversa.</p><button onclick="showPage('chat')">Abrir</button></div><div class="card"><div class="symbol">▤</div><h3>Biblioteca</h3><p>Área para organizar arquivos, imagens e criações.</p><button onclick="showPage('library')">Abrir</button></div><div class="card"><div class="symbol">↗</div><h3>Aplicativos</h3><p>Atalhos que você pode abrir quando solicitar.</p><button onclick="openWhatsApp()">Abrir WhatsApp</button></div></div></section>
 <section id="chat" class="page"><div class="panel"><div class="eyebrow">NOVA CONVERSA</div><h2>Escolha seu modelo</h2><label for="modelSelect" class="muted">Modelo de IA</label><select id="modelSelect" onchange="modelChanged()"><option value="Liman Cout-Mini">Liman Cout-Mini • Leve</option><option value="Liman Cout-Code">Liman Cout-Code • Programação</option><option value="Liman Cout-TGA Astra 7.1">Liman Cout-TGA Astra 7.1 • Premium</option></select><div id="modelInfo" class="notice">Modelo selecionado: Liman Cout-Mini. A conexão com o cérebro de IA será configurada.</div><div id="premiumInfo" class="notice premium hidden"><strong>Liman Cout-TGA Astra 7.1 <span class="tag">PAGO</span></strong><p>Plano premium planejado: conversas avançadas, criação de imagens, criação de vídeos e ferramentas de agente. Esses recursos ainda precisam ser conectados e não estão ativos neste protótipo.</p></div><div class="chatlog" id="chatlog"><div class="bubble">Olá! Escolha um modelo acima e escreva sua mensagem. A resposta real será ativada quando conectarmos o modelo.</div></div><div class="compose"><input id="message" placeholder="Escreva sua mensagem..." onkeydown="if(event.key==='Enter')sendMessage()"><button onclick="sendMessage()">Enviar</button></div></div></section>
 <section id="library" class="page"><div class="panel"><div class="eyebrow">SEUS CONTEÚDOS</div><h2>Biblioteca</h2><p class="muted">Aqui ficarão suas conversas salvas, arquivos, imagens e vídeos criados.</p><div class="notice">Biblioteca demonstrativa: salvar e sincronizar arquivos será implementado com uma conta e armazenamento seguros.</div></div></section>
@@ -34,10 +34,51 @@ select{width:100%;background:#090611;color:white;border:1px solid #49315e;border
 </main></div>
 <script>
 let ownerSession=false;
-function login(){const v=document.getElementById('loginCode').value;if(v==='09124'||v==='Owner32101'){ownerSession=v==='Owner32101';document.getElementById('gate').style.display='none';document.getElementById('app').style.display='grid';document.getElementById('adminTab').classList.toggle('hidden',!ownerSession)}else{document.getElementById('loginError').textContent='Código incorreto.'}}
+function login(){window.requestLogin?.()}
 function showPage(id){if(id==='admin'&&!ownerSession){alert('Área exclusiva do proprietário.');return}document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));document.getElementById(id).classList.add('show');document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));const names={menu:'Menu',chat:'Novo chat',library:'Biblioteca',admin:'Admin'};document.getElementById('pageTitle').textContent=names[id]||'Liman Code'}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 function modelChanged(){const v=document.getElementById('modelSelect').value;const premium=v==='Liman Cout-TGA Astra 7.1';document.getElementById('premiumInfo').classList.toggle('hidden',!premium);document.getElementById('modelInfo').classList.toggle('hidden',premium);if(premium)document.getElementById('premiumInfo').classList.remove('hidden');else document.getElementById('modelInfo').textContent='Modelo selecionado: '+v+'. A conexão com o cérebro de IA será configurada.'}
 function sendMessage(){const i=document.getElementById('message'),v=i.value.trim();if(!v)return;const log=document.getElementById('chatlog');const u=document.createElement('div');u.className='bubble user';u.textContent=v;log.appendChild(u);const a=document.createElement('div');a.className='bubble';a.textContent='A interface recebeu sua mensagem. O modelo selecionado ainda precisa ser conectado para gerar uma resposta.';log.appendChild(a);i.value='';log.scrollTop=log.scrollHeight}
 function openWhatsApp(){window.open('https://web.whatsapp.com/','_blank','noopener,noreferrer')}
+</script>
+<script type="module">
+import { Client, Account, ID } from "https://cdn.jsdelivr.net/npm/appwrite@17.0.2/+esm";
+const client = new Client().setEndpoint("https://nyc.cloud.appwrite.io/v1").setProject("6b249a960027cea782bf");
+const account = new Account(client);
+let pendingTokenId = "";
+const $ = id => document.getElementById(id);
+function showError(message){$("loginError").textContent=message}
+function enterApp(user){
+  $("gate").style.display="none";$("app").style.display="grid";
+  $("userEmail").textContent=user.email || "";
+  $("adminTab").classList.add("hidden");ownerSession=false;
+}
+window.requestLogin = async function(){
+  const email=$("loginEmail").value.trim();
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showError("Digite um e-mail válido.");return}
+  $("sendCodeBtn").disabled=true;showError("Enviando código...");
+  try{
+    const token=await account.createEmailToken({userId:ID.unique(),email});
+    pendingTokenId=token.$id;$("codeArea").classList.remove("hidden");
+    $("loginEmail").disabled=true;$("sendCodeBtn").classList.add("hidden");
+    showError("Código enviado. Confira sua caixa de entrada e o spam.");$("loginOtp").focus();
+  }catch(error){showError(error.message || "Não foi possível enviar o código. Confira a conexão e tente novamente.");$("sendCodeBtn").disabled=false}
+};
+window.verifyLogin = async function(){
+  const code=$("loginOtp").value.trim();
+  if(!pendingTokenId){showError("Solicite um código primeiro.");return}
+  if(!/^\d{6}$/.test(code)){showError("Digite os 6 números recebidos por e-mail.");return}
+  $("verifyCodeBtn").disabled=true;showError("Verificando código...");
+  try{await account.createSession({tokenId:pendingTokenId,secret:code});const user=await account.get();pendingTokenId="";enterApp(user)}
+  catch(error){showError(error.message || "Código inválido ou expirado. Solicite outro.");$("verifyCodeBtn").disabled=false}
+};
+window.logout = async function(){
+  try{await account.deleteSession({sessionId:"current"})}catch(e){}
+  $("app").style.display="none";$("gate").style.display="grid";
+  $("loginEmail").value="";$("loginEmail").disabled=false;$("loginOtp").value="";
+  $("codeArea").classList.add("hidden");$("sendCodeBtn").classList.remove("hidden");
+  $("sendCodeBtn").disabled=false;$("verifyCodeBtn").disabled=false;
+  $("userEmail").textContent="";pendingTokenId="";showError("Você saiu da sua conta.");
+};
+try{const user=await account.get();enterApp(user)}catch(e){}
 </script></body></html>
