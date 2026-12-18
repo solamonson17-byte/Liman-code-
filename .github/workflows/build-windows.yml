@@ -1,4 +1,5 @@
 name: Build Liman Code for Windows
+run-name: Build Windows installer
 
 on:
   push:
