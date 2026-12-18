@@ -1,3 +1,5 @@
+> **Estado atual — Liman Code Desktop (em desenvolvimento):** a interface inclui login por código Appwrite, modo convidado sem histórico, Biblioteca ligada ao banco Appwrite e chat local pelo Ollama. O indicador do aplicativo consulta o Ollama. A entrega real do e-mail, o salvamento no Appwrite e o EXE/ZIP ainda precisam ser testados em um Windows. O painel Admin fica bloqueado até a função de proprietário ser publicada e configurada. Astra 7.1, plugins, pagamentos e créditos reais ainda não estão ativos. Consulte `windows/STATUS-DA-VERSAO.txt`.
+
 # Liman Code — Windows
 
 O Liman Code é um ambiente de programação para ajudar a criar e revisar projetos com modelos de IA locais pelo Ollama.
