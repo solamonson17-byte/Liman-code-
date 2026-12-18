@@ -53,6 +53,7 @@ function sendMessage(){window.handleSendMessage?.()}
 function openWhatsApp(){window.open('https://web.whatsapp.com/','_blank','noopener,noreferrer')}
 function showGateMessage(message){const el=document.getElementById('loginError');if(el)el.textContent=message}
 window.enterGuest=function(){
+  window.limanGuestMode=true;
   const gate=document.getElementById('gate'),app=document.getElementById('app');
   if(!gate||!app){showGateMessage('Não foi possível abrir o aplicativo. Feche e abra novamente.');return}
   gate.style.display='none';app.style.display='grid';
@@ -76,6 +77,8 @@ const tablesDB = new TablesDB(client);
 const DATABASE_ID = "liman-data";
 const TABLE_ID = "conversations";
 let pendingTokenId = "";
+let pendingVerificationUserId = "";
+let verificationStep = false;
 let isGuest = false;
 let currentUser = null;
 let currentConversationId = null;
@@ -83,6 +86,7 @@ let activeMessages = [];
 const $ = id => document.getElementById(id);
 function showError(message){$("loginError").textContent=message}
 function enterApp(user){
+  window.limanGuestMode=false;
   isGuest=false;
   currentUser=user;
   $("gate").style.display="none";$("app").style.display="grid";
@@ -107,7 +111,7 @@ async function checkOllama(){
 
 async function loadLibrary(){
   const status=$("libraryStatus"), list=$("conversationList");
-  if(isGuest){status.textContent="Modo convidado: conversas não são salvas.";list.innerHTML="";return}
+  if(isGuest||window.limanGuestMode){status.textContent="Modo convidado: conversas não são salvas.";list.innerHTML="";return}
   if(!currentUser){status.textContent="Entre na sua conta para ver sua Biblioteca.";return}
   status.textContent="Carregando conversas...";
   try{
@@ -135,7 +139,7 @@ async function openConversation(row){
   }catch(error){alert("Não foi possível abrir esta conversa.")}
 }
 async function saveConversation(){
-  if(isGuest){$("libraryStatus").textContent="Modo convidado: esta conversa não foi salva.";return}
+  if(isGuest||window.limanGuestMode){$("libraryStatus").textContent="Modo convidado: esta conversa não foi salva.";return}
   if(!currentUser||!activeMessages.length)return;
   const first=activeMessages.find(m=>m.role==="user")?.content||"Nova conversa";
   const title=first.slice(0,70);
@@ -156,7 +160,7 @@ async function saveConversation(){
 }
 window.handleSendMessage=async function(){
   const input=$("message"),prompt=input.value.trim();
-  if(!prompt||(!currentUser&&!isGuest))return;
+  if(!prompt||(!currentUser&&!isGuest&&!window.limanGuestMode))return;
   input.value="";
   const log=$("chatlog");
   activeMessages.push({role:"user",content:prompt});
@@ -180,6 +184,7 @@ window.handleSendMessage=async function(){
 };
 
 window.requestLogin = async function(){
+  verificationStep=false;pendingVerificationUserId="";window.limanGuestMode=false;
   const email=$("loginEmail").value.trim();
   if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showError("Digite um e-mail válido.");return}
   $("sendCodeBtn").disabled=true;showError("Solicitando código ao Appwrite...");
@@ -192,11 +197,26 @@ window.requestLogin = async function(){
 };
 window.verifyLogin = async function(){
   const code=$("loginOtp").value.trim();
-  if(!pendingTokenId){showError("Solicite um código primeiro.");return}
+  if(!verificationStep&&!pendingTokenId){showError("Solicite um código primeiro.");return}
   if(!/^\d{6}$/.test(code)){showError("Digite os 6 números recebidos por e-mail.");return}
-  $("verifyCodeBtn").disabled=true;showError("Verificando código...");
-  try{await account.createSession({tokenId:pendingTokenId,secret:code});const user=await account.get();pendingTokenId="";enterApp(user)}
-  catch(error){showError(error.message || "Código inválido ou expirado. Solicite outro.");$("verifyCodeBtn").disabled=false}
+  $("verifyCodeBtn").disabled=true;showError(verificationStep?"Confirmando o e-mail...":"Confirmando acesso...");
+  try{
+    if(verificationStep){
+      await account.updateEmailVerificationOTP({userId:pendingVerificationUserId,secret:code});
+      const verifiedUser=await account.get();
+      if(!verifiedUser.emailVerification)throw new Error("O Appwrite ainda não confirmou a verificação do e-mail.");
+      verificationStep=false;pendingVerificationUserId="";pendingTokenId="";enterApp(verifiedUser);return;
+    }
+    await account.createSession({tokenId:pendingTokenId,secret:code});
+    const user=await account.get();pendingTokenId="";
+    if(user.emailVerification){enterApp(user);return;}
+    showError("Acesso confirmado. Agora vamos verificar seu endereço de e-mail...");
+    const verification=await account.createEmailVerificationOTP();
+    pendingVerificationUserId=verification.userId;verificationStep=true;
+    $("loginOtp").value="";$("loginOtp").placeholder="Código de verificação do e-mail";
+    showError("Enviamos outro código para confirmar seu e-mail. Digite os 6 números. Ele vale por 15 minutos.");
+    $("verifyCodeBtn").disabled=false;$("loginOtp").focus();
+  }catch(error){showError(error.message || "Código inválido ou expirado. Solicite outro.");$("verifyCodeBtn").disabled=false}
 };
 window.logout = async function(){
   try{await account.deleteSession({sessionId:"current"})}catch(e){}
@@ -204,7 +224,7 @@ window.logout = async function(){
   $("loginEmail").value="";$("loginEmail").disabled=false;$("loginOtp").value="";
   $("codeArea").classList.add("hidden");$("sendCodeBtn").classList.remove("hidden");
   $("sendCodeBtn").disabled=false;$("verifyCodeBtn").disabled=false;
-  $("userEmail").textContent="";pendingTokenId="";currentUser=null;isGuest=false;currentConversationId=null;activeMessages=[];showError("Você saiu da sua conta.");
+  $("userEmail").textContent="";pendingTokenId="";pendingVerificationUserId="";verificationStep=false;window.limanGuestMode=false;currentUser=null;isGuest=false;currentConversationId=null;activeMessages=[];showError("Você saiu da sua conta.");
 };
 try{const user=await account.get();enterApp(user)}catch(e){}
 </script></body></html>
