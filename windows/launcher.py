@@ -1,6 +1,10 @@
+import json
 import os
 import sys
 import threading
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -15,15 +19,101 @@ def resource_path(relative_path):
     return os.path.join(base_path, relative_path)
 
 
+class LimanRequestHandler(SimpleHTTPRequestHandler):
+    def send_json(self, status, payload):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        parsed = urllib.parse.urlsplit(self.path)
+        params = urllib.parse.parse_qs(parsed.query)
+        if parsed.path == "/api/news":
+            self.handle_news(params.get("q", ["Brasil"])[0])
+            return
+        if parsed.path == "/api/weather":
+            self.handle_weather(params.get("city", [""])[0])
+            return
+        super().do_GET()
+
+    def handle_news(self, query):
+        query = (query or "Brasil").strip()[:120]
+        url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({
+            "q": query, "hl": "pt-BR", "gl": "BR", "ceid": "BR:pt-419"
+        })
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": "LimanCode/1.0"})
+            with urllib.request.urlopen(request, timeout=12) as response:
+                root = ET.fromstring(response.read())
+            items = []
+            for item in root.findall("./channel/item")[:8]:
+                items.append({
+                    "title": item.findtext("title", default="Sem título"),
+                    "link": item.findtext("link", default=""),
+                    "date": item.findtext("pubDate", default=""),
+                    "source": item.findtext("source", default="Google Notícias"),
+                })
+            self.send_json(200, {"query": query, "items": items})
+        except Exception as exc:
+            self.send_json(502, {"error": "A busca de notícias falhou. Confira a internet e tente novamente.", "detail": str(exc)})
+
+    def handle_weather(self, city):
+        city = (city or "").strip()[:100]
+        if not city:
+            self.send_json(400, {"error": "Informe uma cidade."})
+            return
+        try:
+            geo_url = "https://geocoding-api.open-meteo.com/v1/search?" + urllib.parse.urlencode({
+                "name": city, "count": 1, "language": "pt", "format": "json"
+            })
+            request = urllib.request.Request(geo_url, headers={"User-Agent": "LimanCode/1.0"})
+            with urllib.request.urlopen(request, timeout=12) as response:
+                places = json.loads(response.read().decode("utf-8")).get("results", [])
+            if not places:
+                self.send_json(404, {"error": "Não encontrei essa cidade. Confira a escrita."})
+                return
+            place = places[0]
+            weather_url = "https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode({
+                "latitude": place["latitude"], "longitude": place["longitude"],
+                "current": "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m",
+                "timezone": "auto"
+            })
+            with urllib.request.urlopen(weather_url, timeout=12) as response:
+                current = json.loads(response.read().decode("utf-8")).get("current", {})
+            code = current.get("weather_code")
+            descriptions = {
+                0: "céu limpo", 1: "predominantemente limpo", 2: "parcialmente nublado",
+                3: "nublado", 45: "neblina", 48: "neblina com geada",
+                51: "garoa leve", 53: "garoa moderada", 55: "garoa intensa",
+                61: "chuva leve", 63: "chuva moderada", 65: "chuva forte",
+                71: "neve leve", 73: "neve moderada", 75: "neve forte",
+                80: "pancadas leves", 81: "pancadas moderadas", 82: "pancadas fortes",
+                95: "trovoadas", 96: "trovoadas com granizo leve", 99: "trovoadas com granizo forte"
+            }
+            self.send_json(200, {
+                "city": ", ".join(x for x in [place.get("name"), place.get("admin1"), place.get("country")] if x),
+                "description": descriptions.get(code, "condição não identificada"),
+                "temperature": current.get("temperature_2m"),
+                "feels_like": current.get("apparent_temperature"),
+                "humidity": current.get("relative_humidity_2m"),
+                "wind": current.get("wind_speed_10m"),
+            })
+        except Exception as exc:
+            self.send_json(502, {"error": "A consulta do clima falhou. Confira a internet e tente novamente.", "detail": str(exc)})
+
+
 def main():
     base_path = resource_path(".")
     page = os.path.join(base_path, "windows", "Liman_Code_Windows.html")
     if not os.path.isfile(page):
         raise FileNotFoundError("Não foi possível localizar a interface do Liman Code.")
 
-    # Servir a interface em localhost evita abrir módulos JavaScript como file://.
-    # Isso permite que o SDK do Appwrite carregue e que a autenticação funcione.
-    handler = partial(SimpleHTTPRequestHandler, directory=base_path)
+    # Servir em localhost evita carregar módulos JavaScript por file://.
+    handler = partial(LimanRequestHandler, directory=base_path)
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     server.daemon_threads = True
     thread = threading.Thread(target=server.serve_forever, daemon=True)
