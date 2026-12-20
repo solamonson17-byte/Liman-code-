@@ -24,12 +24,27 @@ select{width:100%;background:#090611;color:white;border:1px solid #49315e;border
 <button class="active" data-page="menu">⌂ Menu</button>
 <button data-page="chat">✧ Novo chat</button>
 <button data-page="library">▤ Biblioteca</button>
+<button data-page="world">🌎 Notícias e tempo</button>
 <button id="adminTab" class="hidden" data-page="admin">♛ Admin</button>
 </nav><div class="sidefoot">Liman Code • Windows<br>Seu espaço de inteligência artificial</div></aside>
 <main><header class="top"><div><div class="eyebrow">LIMAN CODE • CENTRAL DE COMANDO</div><h1 id="pageTitle">Menu</h1></div><div style="display:flex;align-items:center;gap:10px"><span id="userEmail" class="muted"></span><button onclick="logout()">Sair</button><div class="status" id="appStatus">● Verificando serviços...</div></div></header>
 <section id="menu" class="page show"><div class="hero"><div class="eyebrow">BEM-VINDO AO LIMAN CODE</div><h2>O que vamos criar hoje?</h2><p>Converse com modelos de IA, organize seus arquivos na Biblioteca e use ferramentas do Liman.</p><button class="primary" onclick="showPage('chat')">Começar novo chat</button></div><div class="cards"><div class="card"><div class="symbol">✧</div><h3>Novo chat</h3><p>Escolha o modelo de inteligência artificial para iniciar uma conversa.</p><button onclick="showPage('chat')">Abrir</button></div><div class="card"><div class="symbol">▤</div><h3>Biblioteca</h3><p>Área para organizar arquivos, imagens e criações.</p><button onclick="showPage('library')">Abrir</button></div><div class="card"><div class="symbol">↗</div><h3>Aplicativos</h3><p>Atalhos que você pode abrir quando solicitar.</p><button onclick="openWhatsApp()">Abrir WhatsApp</button></div></div></section>
 <section id="chat" class="page"><div class="panel"><div class="eyebrow">NOVA CONVERSA</div><h2>Escolha seu modelo</h2><label for="modelSelect" class="muted">Modelo de IA</label><select id="modelSelect" onchange="modelChanged()"><option value="Liman Cout-Mini">Liman Cout-Mini • Leve</option><option value="Liman Cout-Code">Liman Cout-Code • Programação</option><option value="Liman Cout-TGA Astra 7.1">Liman Cout-TGA Astra 7.1 • Premium</option></select><div id="modelInfo" class="notice">Modelo selecionado: Liman Cout-Mini. A conexão com o cérebro de IA será configurada.</div><div id="premiumInfo" class="notice premium hidden"><strong>Liman Cout-TGA Astra 7.1 <span class="tag">PAGO</span></strong><p>Plano premium planejado: conversas avançadas, criação de imagens, criação de vídeos e ferramentas de agente. Esses recursos ainda precisam ser conectados e não estão ativos neste protótipo.</p></div><div class="chatlog" id="chatlog"><div class="bubble">Olá! Escolha um modelo acima e escreva sua mensagem. A resposta real será ativada quando conectarmos o modelo.</div></div><div class="compose"><input id="message" placeholder="Escreva sua mensagem..." onkeydown="if(event.key==='Enter')sendMessage()"><button onclick="sendMessage()">Enviar</button></div></div></section>
 <section id="library" class="page"><div class="panel"><div class="eyebrow">SEUS CONTEÚDOS</div><h2>Biblioteca</h2><p class="muted">Suas conversas ficam salvas na sua conta e só você pode acessá-las.</p><div id="libraryStatus" class="notice">Carregando suas conversas...</div><div id="conversationList" class="cards"></div></div></section>
+<section id="world" class="page">
+<div class="panel">
+  <div class="eyebrow">INFORMAÇÕES ATUAIS</div><h2>Notícias, clima e horário</h2>
+  <div class="notice" id="liveClock">Consultando o horário deste computador...</div>
+  <h3>Notícias recentes</h3>
+  <p class="muted">Pesquise manchetes atuais. Quando você perguntar sobre notícias no chat, o Liman poderá usar estes resultados como contexto.</p>
+  <div class="compose"><input id="newsQuery" value="Brasil" placeholder="Assunto das notícias"><button onclick="loadNews()">Pesquisar</button></div>
+  <div id="newsResults" class="notice">Clique em Pesquisar para carregar manchetes.</div>
+  <h3>Previsão do tempo</h3>
+  <p class="muted">Digite uma cidade para consultar as condições atuais.</p>
+  <div class="compose"><input id="weatherCity" placeholder="Ex.: Sant'Ana do Livramento"><button onclick="loadWeather()">Consultar</button></div>
+  <div id="weatherResults" class="notice">Informe uma cidade para consultar o clima.</div>
+  <p class="muted">As informações dependem de internet e podem ter atraso da fonte.</p>
+</div></section>
 <section id="admin" class="page">
 <div class="hero"><div class="eyebrow">LIMAN CODE • CONTROLE DO PROPRIETÁRIO</div><h2>Painel Administrativo</h2><p>Central de gerenciamento da plataforma Liman Code.</p><span class="tag">ÁREA RESTRITA</span></div>
 <div class="cards">
@@ -46,7 +61,7 @@ select{width:100%;background:#090611;color:white;border:1px solid #49315e;border
 <script>
 let ownerSession=false;
 function login(){window.requestLogin?.()}
-function showPage(id){if(id==='admin'&&!ownerSession){alert('Área exclusiva do proprietário.');return}document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));document.getElementById(id).classList.add('show');document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));const names={menu:'Menu',chat:'Novo chat',library:'Biblioteca',admin:'Admin'};document.getElementById('pageTitle').textContent=names[id]||'Liman Code'}
+function showPage(id){if(id==='admin'&&!ownerSession){alert('Área exclusiva do proprietário.');return}document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));document.getElementById(id).classList.add('show');document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));const names={menu:'Menu',chat:'Novo chat',library:'Biblioteca',world:'Notícias e tempo',admin:'Admin'};document.getElementById('pageTitle').textContent=names[id]||'Liman Code'}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 function modelChanged(){const v=document.getElementById('modelSelect').value;const premium=v==='Liman Cout-TGA Astra 7.1';document.getElementById('premiumInfo').classList.toggle('hidden',!premium);document.getElementById('modelInfo').classList.toggle('hidden',premium);if(premium)document.getElementById('premiumInfo').classList.remove('hidden');else document.getElementById('modelInfo').textContent=v==='Liman Cout-Mini'?'Liman Cout-Mini usa o Qwen2.5-Coder local do Ollama.':'Liman Cout-Code usa o DeepSeek-Coder local do Ollama.'}
 function sendMessage(){window.handleSendMessage?.()}
@@ -68,6 +83,41 @@ window.enterGuest=function(){
 };
 window.requestLogin=window.requestLogin||function(){showGateMessage('O serviço de login não carregou. Verifique a conexão com a internet e abra o Liman Code novamente.')};
 window.verifyLogin=window.verifyLogin||function(){showGateMessage('O serviço de login não carregou. Verifique a conexão com a internet e abra o Liman Code novamente.')};
+
+function updateLiveClock(){
+  const el=document.getElementById("liveClock");
+  if(!el)return;
+  const now=new Date();
+  el.textContent="Agora: "+now.toLocaleString("pt-BR",{dateStyle:"full",timeStyle:"medium"});
+}
+updateLiveClock();setInterval(updateLiveClock,1000);
+window.loadNews=async function(){
+  const q=document.getElementById("newsQuery").value.trim()||"Brasil";
+  const out=document.getElementById("newsResults");out.textContent="Buscando notícias...";
+  try{
+    const r=await fetch("/api/news?q="+encodeURIComponent(q));
+    const data=await r.json();if(!r.ok)throw new Error(data.error||"Falha ao buscar notícias.");
+    out.innerHTML="";
+    if(!data.items.length){out.textContent="Nenhuma manchete encontrada.";return}
+    for(const item of data.items){
+      const p=document.createElement("p");const a=document.createElement("a");
+      a.href=item.link;a.target="_blank";a.rel="noopener noreferrer";a.textContent=item.title;
+      p.appendChild(a);const small=document.createElement("small");
+      small.textContent=" • "+(item.source||"Fonte")+" • "+(item.date||"");p.appendChild(small);out.appendChild(p);
+    }
+  }catch(e){out.textContent="Não foi possível buscar notícias: "+e.message}
+};
+window.loadWeather=async function(){
+  const city=document.getElementById("weatherCity").value.trim();
+  const out=document.getElementById("weatherResults");
+  if(!city){out.textContent="Digite o nome de uma cidade.";return}
+  out.textContent="Consultando o clima...";
+  try{
+    const r=await fetch("/api/weather?city="+encodeURIComponent(city));
+    const data=await r.json();if(!r.ok)throw new Error(data.error||"Falha ao consultar o clima.");
+    out.textContent=data.city+": "+data.description+". Temperatura "+data.temperature+" °C; sensação "+data.feels_like+" °C; umidade "+data.humidity+"%; vento "+data.wind+" km/h.";
+  }catch(e){out.textContent="Não foi possível consultar o clima: "+e.message}
+};
 </script>
 <script type="module">
 import { Client, Account, ID, TablesDB, Query, Permission, Role } from "https://cdn.jsdelivr.net/npm/appwrite@17.0.2/+esm";
@@ -167,10 +217,23 @@ window.handleSendMessage=async function(){
   const userBubble=document.createElement("div");userBubble.className="bubble user";userBubble.textContent=prompt;log.appendChild(userBubble);
   const loading=document.createElement("div");loading.className="bubble";loading.textContent="Liman Code está pensando...";log.appendChild(loading);log.scrollTop=log.scrollHeight;
   const selected=$("modelSelect").value;
+  let liveContext="Data e hora local deste computador: "+new Date().toLocaleString("pt-BR")+".";
+  try{
+    const lower=prompt.toLowerCase();
+    if(/not[ií]cia|manchete|atualidade|o que aconteceu|hoje no brasil/.test(lower)){
+      const q=lower.includes("brasil")?"Brasil":(prompt.length>80?"Brasil":prompt);
+      const nr=await fetch("/api/news?q="+encodeURIComponent(q));
+      if(nr.ok){const nd=await nr.json();liveContext+=" Manchetes recentes: "+nd.items.slice(0,6).map(x=>x.title+" ("+x.source+")").join(" | ");}
+    }
+    if(/tempo|clima|previs[aã]o|temperatura/.test(lower)){
+      const city=document.getElementById("weatherCity")?.value.trim();
+      if(city){const wr=await fetch("/api/weather?city="+encodeURIComponent(city));if(wr.ok){const wd=await wr.json();liveContext+=" Clima atual em "+wd.city+": "+wd.description+", "+wd.temperature+" °C, sensação "+wd.feels_like+" °C, umidade "+wd.humidity+"%, vento "+wd.wind+" km/h.";}}
+    }
+  }catch(e){liveContext+=" Não foi possível carregar dados atuais pela internet.";}
   const localModels={"Liman Cout-Mini":"qwen2.5-coder:1.5b","Liman Cout-Code":"deepseek-coder:1.3b"};
   try{
     if(!localModels[selected])throw new Error("O Liman Cout-TGA Astra 7.1 ainda não foi conectado. Por enquanto, use Liman Cout-Mini ou Liman Cout-Code.");
-    const response=await fetch("http://localhost:11434/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:localModels[selected],messages:activeMessages,stream:false})});
+    const response=await fetch("http://localhost:11434/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:localModels[selected],messages:[{role:"system",content:liveContext},...activeMessages],stream:false})});
     if(!response.ok)throw new Error("O Ollama respondeu com erro HTTP "+response.status+".");
     const result=await response.json();
     const answer=result.message?.content||"Não recebi uma resposta do modelo.";
