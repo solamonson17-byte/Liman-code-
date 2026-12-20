@@ -259,16 +259,16 @@ window.handleSendMessage=async function(){
   let liveContext="Você é o Liman Code, um assistente cuidadoso. Responda em português do Brasil, de forma clara e direta. Priorize a verdade: nunca invente números, distâncias, datas, fontes, resultados de testes ou recursos. Diferencie fatos confirmados de estimativas. Se não tiver dados confiáveis ou atuais, diga que não conseguiu confirmar e peça esclarecimento; não chute. Para perguntas de programação, explique passo a passo e avise quando um código não foi testado. Não diga que consultou a internet se nenhuma consulta foi feita.\nData e hora local deste computador: "+new Date().toLocaleString("pt-BR")+".";
   // Perguntas explícitas sobre distância entre dois locais usam uma rota calculada,
   // não a memória do modelo de linguagem.
-  const routeIntent=/(?:\\b\\d+(?:[.,]\\d+)?\\s*km\\b|\\bdist[aâ]ncia\\b|\\bquantos?\\s*(?:quil[oô]metros|km)\\b)/i.test(prompt);
-  const routeMatch=prompt.match(/\\bde\\s+(.+?)\\s+(?:para|at[eé])\\s+(.+?)\\s*[?.!]*$/i);
+  const routeIntent=/(?:\b\d+(?:[.,]\d+)?\s*km\b|\bdist[aâ]ncia\b|\bquantos?\s*(?:quil[oô]metros|km)\b)/i.test(prompt);
+  const routeMatch=prompt.match(/\bde\s+(.+?)\s+(?:para|at[eé])\s+(.+?)\s*[?.!]*$/i);
   if(routeIntent && routeMatch){
     try{
-      const origin=routeMatch[1].replace(/^\\d+(?:[.,]\\d+)?\\s*km\\s*/i,"").trim();
+      const origin=routeMatch[1].replace(/^\d+(?:[.,]\d+)?\s*km\s*/i,"").trim();
       const destination=routeMatch[2].trim();
       const routeResponse=await fetch("/api/distance?origin="+encodeURIComponent(origin)+"&destination="+encodeURIComponent(destination),{cache:"no-store"});
       const routeData=await routeResponse.json();
       if(!routeResponse.ok)throw new Error(routeData.error||"Não foi possível confirmar a rota.");
-      const answer="A rota de carro entre "+origin+" e "+destination+" tem aproximadamente "+routeData.distance_km+" km. O tempo estimado de direção é "+routeData.duration_hours+" horas.\\n\\nLocais encontrados: "+routeData.origin_found+" → "+routeData.destination_found+".\\nFonte: "+routeData.source+". "+routeData.note;
+      const answer="A rota de carro entre "+origin+" e "+destination+" tem aproximadamente "+routeData.distance_km+" km. O tempo estimado de direção é "+routeData.duration_hours+" horas.\n\nLocais encontrados: "+routeData.origin_found+" → "+routeData.destination_found+".\nFonte: "+routeData.source+". "+routeData.note;
       loading.textContent=answer;
       activeMessages.push({role:"assistant",content:answer});
       await saveConversation();
