@@ -56,6 +56,29 @@ class LimanRequestHandler(SimpleHTTPRequestHandler):
                     self.send_json(400, {"error": "Digite uma mensagem."})
                     return
                 messages = [{"role": "user", "content": prompt}]
+
+            # Contexto fixo da instalação: não confundir Sant'Ana do Livramento (RS)
+            # com Santana (SP), Santana de outros estados ou outras cidades homônimas.
+            location_context = {
+                "role": "system",
+                "content": (
+                    "CONTEXTO DE LOCALIZAÇÃO FIXO DO USUÁRIO: a cidade de referência é "
+                    "Sant'Ana do Livramento, Rio Grande do Sul (RS), Brasil, na fronteira "
+                    "com Rivera, Uruguai. Quando o usuário disser 'aqui', 'minha cidade', "
+                    "'saindo daqui' ou não informar a origem de uma distância, considere "
+                    "Sant'Ana do Livramento-RS. NUNCA substitua por Santana-SP, Santana "
+                    "de Parnaíba-SP ou qualquer outra cidade chamada Santana. "
+                    "Não confunda Sant'Ana do Livramento-RS com Santana de outros estados. "
+                    "Para distâncias, não invente nem estime números como se fossem rota "
+                    "confirmada. Se não houver consulta real de rota disponível nesta "
+                    "conversa, diga claramente que não conseguiu verificar e peça origem/"
+                    "destino completos. Antes de responder uma distância, confirme que "
+                    "a origem e o destino correspondem às cidades e estados corretos. "
+                    "Responda em português do Brasil."
+                )
+            }
+            if not any(m.get("role") == "system" for m in messages if isinstance(m, dict)):
+                messages.insert(0, location_context)
             request_body = json.dumps({"model": model, "messages": messages, "stream": False}).encode("utf-8")
             request = urllib.request.Request(
                 "http://127.0.0.1:11434/api/chat",
