@@ -76,7 +76,73 @@ class LimanRequestHandler(SimpleHTTPRequestHandler):
         if parsed.path == "/api/weather":
             self.handle_weather(params.get("city", [""])[0])
             return
+        if parsed.path == "/api/distance":
+            self.handle_distance(params.get("origin", [""])[0], params.get("destination", [""])[0])
+            return
         super().do_GET()
+
+    def handle_distance(self, origin, destination):
+        origin = (origin or "").strip()[:120]
+        destination = (destination or "").strip()[:120]
+        if not origin or not destination:
+            self.send_json(400, {"error": "Informe a cidade de origem e a cidade de destino."})
+            return
+
+        def geocode(place):
+            url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode({
+                "q": place, "format": "jsonv2", "limit": 5, "addressdetails": 1
+            })
+            request = urllib.request.Request(
+                url, headers={"User-Agent": "LimanCode/1.1 (route lookup)"}
+            )
+            with urllib.request.urlopen(request, timeout=15) as response:
+                results = json.loads(response.read().decode("utf-8"))
+            if not results:
+                raise ValueError("Não encontrei o local: " + place)
+            # Preferir resultados brasileiros quando houver mais de uma opção.
+            brazil = [item for item in results if item.get("address", {}).get("country_code") == "br"]
+            item = (brazil or results)[0]
+            return {
+                "lat": item["lat"], "lon": item["lon"],
+                "name": item.get("display_name", place)
+            }
+
+        try:
+            start = geocode(origin)
+            end = geocode(destination)
+            route_url = (
+                "https://router.project-osrm.org/route/v1/driving/"
+                + start["lon"] + "," + start["lat"] + ";"
+                + end["lon"] + "," + end["lat"]
+                + "?" + urllib.parse.urlencode({"overview": "false", "alternatives": "false"})
+            )
+            request = urllib.request.Request(
+                route_url, headers={"User-Agent": "LimanCode/1.1"}
+            )
+            with urllib.request.urlopen(request, timeout=25) as response:
+                route_data = json.loads(response.read().decode("utf-8"))
+            routes = route_data.get("routes", [])
+            if route_data.get("code") != "Ok" or not routes:
+                self.send_json(502, {"error": "Não foi possível calcular uma rota de carro entre esses locais."})
+                return
+            route = routes[0]
+            distance_km = round(route["distance"] / 1000, 1)
+            duration_hours = round(route["duration"] / 3600, 1)
+            self.send_json(200, {
+                "origin": origin,
+                "destination": destination,
+                "origin_found": start["name"],
+                "destination_found": end["name"],
+                "distance_km": distance_km,
+                "duration_hours": duration_hours,
+                "route_type": "carro",
+                "source": "OpenStreetMap / OSRM",
+                "note": "Estimativa de rota; o percurso real pode variar conforme trânsito, obras e caminho escolhido."
+            })
+        except ValueError as exc:
+            self.send_json(404, {"error": str(exc)})
+        except Exception:
+            self.send_json(502, {"error": "A consulta de rota falhou. Confira a internet e tente novamente; não vou inventar uma distância."})
 
     def handle_news(self, query):
         query = (query or "Brasil").strip()[:120]
