@@ -2,6 +2,7 @@ import json
 import os
 import sys
 import threading
+import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -17,6 +18,10 @@ def resource_path(relative_path):
     else:
         base_path = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(base_path, relative_path)
+
+
+NOMINATIM_LOCK = threading.Lock()
+NOMINATIM_LAST_REQUEST = 0.0
 
 
 class LimanRequestHandler(SimpleHTTPRequestHandler):
@@ -95,8 +100,14 @@ class LimanRequestHandler(SimpleHTTPRequestHandler):
             request = urllib.request.Request(
                 url, headers={"User-Agent": "LimanCode/1.1 (route lookup)"}
             )
-            with urllib.request.urlopen(request, timeout=15) as response:
-                results = json.loads(response.read().decode("utf-8"))
+            global NOMINATIM_LAST_REQUEST
+            with NOMINATIM_LOCK:
+                wait = 1.1 - (time.monotonic() - NOMINATIM_LAST_REQUEST)
+                if wait > 0:
+                    time.sleep(wait)
+                with urllib.request.urlopen(request, timeout=15) as response:
+                    results = json.loads(response.read().decode("utf-8"))
+                NOMINATIM_LAST_REQUEST = time.monotonic()
             if not results:
                 raise ValueError("Não encontrei o local: " + place)
             # Preferir resultados brasileiros quando houver mais de uma opção.
