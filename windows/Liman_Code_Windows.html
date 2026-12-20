@@ -118,6 +118,29 @@ window.loadWeather=async function(){
     out.textContent=data.city+": "+data.description+". Temperatura "+data.temperature+" °C; sensação "+data.feels_like+" °C; umidade "+data.humidity+"%; vento "+data.wind+" km/h.";
   }catch(e){out.textContent="Não foi possível consultar o clima: "+e.message}
 };
+
+/* Chat independente do Appwrite: uma falha no login não bloqueia o envio ao Ollama. */
+window.handleSendMessage=async function(){
+  const input=document.getElementById("message");
+  const prompt=input.value.trim();
+  if(!prompt)return;
+  input.value="";
+  const log=document.getElementById("chatlog");
+  const model=document.getElementById("modelSelect").value;
+  const models={"Liman Cout-Mini":"qwen2.5-coder:1.5b","Liman Cout-Code":"deepseek-coder:1.3b"};
+  if(!models[model]){
+    const err=document.createElement("div");err.className="bubble";err.textContent="O Liman Cout-TGA Astra ainda não está conectado. Escolha Mini ou Code.";log.appendChild(err);return;
+  }
+  const user=document.createElement("div");user.className="bubble user";user.textContent=prompt;log.appendChild(user);
+  const waiting=document.createElement("div");waiting.className="bubble";waiting.textContent="Conectando à IA...";log.appendChild(waiting);log.scrollTop=log.scrollHeight;
+  try{
+    const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:models[model],prompt:prompt})});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||"Erro ao conversar com a IA.");
+    waiting.textContent=data.answer||"A IA não retornou uma resposta.";
+  }catch(error){waiting.textContent="Não consegui conectar à IA: "+error.message+". Verifique se o Ollama está aberto e se o modelo está instalado.";}
+  log.scrollTop=log.scrollHeight;
+};
 </script>
 <script type="module">
 import { Client, Account, ID, TablesDB, Query, Permission, Role } from "https://cdn.jsdelivr.net/npm/appwrite@17.0.2/+esm";
@@ -233,10 +256,10 @@ window.handleSendMessage=async function(){
   const localModels={"Liman Cout-Mini":"qwen2.5-coder:1.5b","Liman Cout-Code":"deepseek-coder:1.3b"};
   try{
     if(!localModels[selected])throw new Error("O Liman Cout-TGA Astra 7.1 ainda não foi conectado. Por enquanto, use Liman Cout-Mini ou Liman Cout-Code.");
-    const response=await fetch("http://localhost:11434/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:localModels[selected],messages:[{role:"system",content:liveContext},...activeMessages],stream:false})});
+    const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:localModels[selected],messages:[{role:"system",content:liveContext},...activeMessages]})});
     if(!response.ok)throw new Error("O Ollama respondeu com erro HTTP "+response.status+".");
     const result=await response.json();
-    const answer=result.message?.content||"Não recebi uma resposta do modelo.";
+    const answer=result.answer||"Não recebi uma resposta do modelo.";
     loading.textContent=answer;activeMessages.push({role:"assistant",content:answer});
     await saveConversation();
   }catch(error){
