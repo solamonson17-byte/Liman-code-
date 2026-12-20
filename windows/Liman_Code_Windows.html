@@ -19,7 +19,7 @@ select{width:100%;background:#090611;color:white;border:1px solid #49315e;border
 @media(max-width:760px){#app{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid #2b1b3c}.nav{grid-template-columns:repeat(2,minmax(0,1fr))}.sidefoot{display:none}main{padding:18px}}
 </style></head>
 <body>
-<section id="gate"><div class="login"><div class="brand"><img class="brand-logo" src="https://gen.krea.ai/images/provenance/854ed80d-341c-4b0b-8f54-c499dc1fbb6c/0-ef48acd3e9f1.png" alt="Logo oficial Liman Code"><span>LIMAN CODE</span><small>VERSÃO WINDOWS</small></div><h2>Bem-vindo</h2><p class="muted">Entre com seu e-mail. Enviaremos um código de 6 números.</p><input id="loginEmail" class="field" type="email" autocomplete="email" placeholder="Seu e-mail"><button id="sendCodeBtn" class="primary" style="width:100%" onclick="requestLogin()">Enviar código</button><div id="codeArea" class="hidden"><input id="loginOtp" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Código de 6 números"><button id="verifyCodeBtn" class="primary" style="width:100%" onclick="verifyLogin()">Confirmar código</button></div><p id="loginError" class="muted" role="status"></p><p class="muted">O código é temporário e pode ser usado uma única vez.</p><button id="guestBtn" style="width:100%;margin-top:10px" onclick="enterGuest()">Continuar como convidado</button><p class="muted">Como convidado, suas conversas não serão salvas na Biblioteca.</p></div></section>
+<section id="gate"><div class="login"><div class="brand"><img class="brand-logo" src="https://gen.krea.ai/images/provenance/854ed80d-341c-4b0b-8f54-c499dc1fbb6c/0-ef48acd3e9f1.png" alt="Logo oficial Liman Code"><span>LIMAN CODE</span><small>VERSÃO WINDOWS</small></div><h2>Bem-vindo</h2><p class="muted">Entre com seu e-mail. Enviaremos um código de 6 números.</p><input id="loginEmail" class="field" type="email" autocomplete="email" placeholder="Seu e-mail"><button id="sendCodeBtn" class="primary" style="width:100%" onclick="requestLogin()">Enviar código</button><div id="codeArea" class="hidden"><p id="loginPhrase" class="notice hidden"></p><input id="loginOtp" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Código de 6 números"><button id="verifyCodeBtn" class="primary" style="width:100%" onclick="verifyLogin()">Confirmar código</button></div><p id="loginError" class="muted" role="status"></p><p class="muted">O código é temporário e pode ser usado uma única vez.</p><button id="guestBtn" style="width:100%;margin-top:10px" onclick="enterGuest()">Continuar como convidado</button><p class="muted">Como convidado, suas conversas não serão salvas na Biblioteca.</p></div></section>
 <div id="app"><aside class="side"><div class="brand"><img class="brand-logo" src="https://gen.krea.ai/images/provenance/854ed80d-341c-4b0b-8f54-c499dc1fbb6c/0-ef48acd3e9f1.png" alt="Logo oficial Liman Code"><span>LIMAN CODE</span><small>ASSISTENTE INTELIGENTE</small></div><nav class="nav">
 <button class="active" data-page="menu">⌂ Menu</button>
 <button data-page="chat">✧ Novo chat</button>
@@ -29,7 +29,7 @@ select{width:100%;background:#090611;color:white;border:1px solid #49315e;border
 </nav><div class="sidefoot">Liman Code • Windows<br>Seu espaço de inteligência artificial</div></aside>
 <main><header class="top"><div><div class="eyebrow">LIMAN CODE • CENTRAL DE COMANDO</div><h1 id="pageTitle">Menu</h1></div><div style="display:flex;align-items:center;gap:10px"><span id="userEmail" class="muted"></span><button onclick="logout()">Sair</button><div class="status" id="appStatus">● Verificando serviços...</div></div></header>
 <section id="menu" class="page show"><div class="hero"><div class="eyebrow">BEM-VINDO AO LIMAN CODE</div><h2>O que vamos criar hoje?</h2><p>Converse com modelos de IA, organize seus arquivos na Biblioteca e use ferramentas do Liman.</p><button class="primary" onclick="showPage('chat')">Começar novo chat</button></div><div class="cards"><div class="card"><div class="symbol">✧</div><h3>Novo chat</h3><p>Escolha o modelo de inteligência artificial para iniciar uma conversa.</p><button onclick="showPage('chat')">Abrir</button></div><div class="card"><div class="symbol">▤</div><h3>Biblioteca</h3><p>Área para organizar arquivos, imagens e criações.</p><button onclick="showPage('library')">Abrir</button></div><div class="card"><div class="symbol">↗</div><h3>Aplicativos</h3><p>Atalhos que você pode abrir quando solicitar.</p><button onclick="openWhatsApp()">Abrir WhatsApp</button></div></div></section>
-<section id="chat" class="page"><div class="panel"><div class="eyebrow">NOVA CONVERSA</div><h2>Escolha seu modelo</h2><label for="modelSelect" class="muted">Modelo de IA</label><select id="modelSelect" onchange="modelChanged()"><option value="Liman Cout-Mini">Liman Cout-Mini • Leve</option><option value="Liman Cout-Code">Liman Cout-Code • Programação</option><option value="Liman Cout-TGA Astra 7.1">Liman Cout-TGA Astra 7.1 • Premium</option></select><div id="modelInfo" class="notice">Modelo selecionado: Liman Cout-Mini. A conexão com o cérebro de IA será configurada.</div><div id="premiumInfo" class="notice premium hidden"><strong>Liman Cout-TGA Astra 7.1 <span class="tag">PAGO</span></strong><p>Plano premium planejado: conversas avançadas, criação de imagens, criação de vídeos e ferramentas de agente. Esses recursos ainda precisam ser conectados e não estão ativos neste protótipo.</p></div><div class="chatlog" id="chatlog"><div class="bubble">Olá! Escolha um modelo acima e escreva sua mensagem. A resposta real será ativada quando conectarmos o modelo.</div></div><div class="compose"><input id="message" placeholder="Escreva sua mensagem..." onkeydown="if(event.key==='Enter')sendMessage()"><button onclick="sendMessage()">Enviar</button></div></div></section>
+<section id="chat" class="page"><div class="panel"><div class="eyebrow">NOVA CONVERSA</div><h2>Escolha seu modelo</h2><label for="modelSelect" class="muted">Modelo de IA</label><select id="modelSelect" onchange="modelChanged()"><option value="Liman Cout-Mini">Liman Cout-Mini • Leve</option><option value="Liman Cout-Code">Liman Cout-Code • Programação</option><option value="Liman Cout-TGA Astra 7.1">Liman Cout-TGA Astra 7.1 • Premium</option></select><div id="modelInfo" class="notice">Modelo selecionado: Liman Cout-Mini. A conexão com o cérebro de IA será configurada.</div><div id="premiumInfo" class="notice premium hidden"><strong>Liman Cout-TGA Astra 7.1 <span class="tag">PAGO</span></strong><p>Plano premium planejado: conversas avançadas, criação de imagens, criação de vídeos e ferramentas de agente. Esses recursos ainda precisam ser conectados e não estão ativos neste protótipo.</p></div><div class="chatlog" id="chatlog"><div class="bubble">Olá! Sou o Liman Code. Escolha o Mini ou o Code e envie sua mensagem. Estou pronto para ajudar em português.</div></div><div class="compose"><input id="message" placeholder="Escreva sua mensagem..." onkeydown="if(event.key==='Enter')sendMessage()"><button onclick="sendMessage()">Enviar</button></div></div></section>
 <section id="library" class="page"><div class="panel"><div class="eyebrow">SEUS CONTEÚDOS</div><h2>Biblioteca</h2><p class="muted">Suas conversas ficam salvas na sua conta e só você pode acessá-las.</p><div id="libraryStatus" class="notice">Carregando suas conversas...</div><div id="conversationList" class="cards"></div></div></section>
 <section id="world" class="page">
 <div class="panel">
@@ -144,14 +144,12 @@ window.handleSendMessage=async function(){
 </script>
 <script type="module">
 import { Client, Account, ID, TablesDB, Query, Permission, Role } from "https://cdn.jsdelivr.net/npm/appwrite@17.0.2/+esm";
-const client = new Client().setEndpoint("https://nyc.cloud.appwrite.io/v1").setProject("6b280e3100091204f72d");
+const client = new Client().setEndpoint("https://nyc.cloud.appwrite.io/v1").setProject("6b280e3100091204f72d").setLocale("pt-br");
 const account = new Account(client);
 const tablesDB = new TablesDB(client);
 const DATABASE_ID = "liman-data";
 const TABLE_ID = "conversations";
 let pendingTokenId = "";
-let pendingVerificationUserId = "";
-let verificationStep = false;
 let isGuest = false;
 let currentUser = null;
 let currentConversationId = null;
@@ -240,7 +238,7 @@ window.handleSendMessage=async function(){
   const userBubble=document.createElement("div");userBubble.className="bubble user";userBubble.textContent=prompt;log.appendChild(userBubble);
   const loading=document.createElement("div");loading.className="bubble";loading.textContent="Liman Code está pensando...";log.appendChild(loading);log.scrollTop=log.scrollHeight;
   const selected=$("modelSelect").value;
-  let liveContext="Data e hora local deste computador: "+new Date().toLocaleString("pt-BR")+".";
+  let liveContext="Você é o Liman Code, um assistente de inteligência artificial útil e cuidadoso. Responda sempre em português do Brasil, com linguagem simples e direta. Ajude com programação explicando passo a passo quando necessário. Se não souber algo, diga com honestidade; não invente fatos, resultados de testes ou recursos que não estão conectados.\nData e hora local deste computador: "+new Date().toLocaleString("pt-BR")+".";
   try{
     const lower=prompt.toLowerCase();
     if(/not[ií]cia|manchete|atualidade|o que aconteceu|hoje no brasil/.test(lower)){
@@ -270,58 +268,53 @@ window.handleSendMessage=async function(){
 };
 
 window.requestLogin = async function(){
-  verificationStep=false;pendingVerificationUserId="";window.limanGuestMode=false;
+  window.limanGuestMode=false;
   const email=$("loginEmail").value.trim();
-  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showError("Digite um e-mail válido.");return}
+  if(!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){showError("Digite um e-mail válido.");return}
   $("sendCodeBtn").disabled=true;showError("Solicitando código ao Appwrite...");
   try{
-    const token=await account.createEmailToken({userId:ID.unique(),email});
-    pendingTokenId=token.$id;$("codeArea").classList.remove("hidden");
+    const token=await account.createEmailToken({userId:ID.unique(),email,phrase:true});
+    pendingTokenId=token.$id;
+    const phrase=$("loginPhrase");
+    if(token.phrase && phrase){
+      phrase.textContent="Frase de segurança: "+token.phrase+". Confira se a mesma frase aparece no e-mail recebido.";
+      phrase.classList.remove("hidden");
+    }
+    $("codeArea").classList.remove("hidden");
     $("loginEmail").disabled=true;$("sendCodeBtn").classList.add("hidden");
-    showError("Solicitação aceita pelo Appwrite. Se o e-mail não chegar, confira spam e a configuração SMTP/entrega de e-mails do projeto.");$("loginOtp").focus();
-  }catch(error){showError("O Appwrite não aceitou o envio: "+(error.message || "erro desconhecido")+". Confira Auth > Providers > Email/Password e a entrega de e-mails do projeto.");$("sendCodeBtn").disabled=false}
+    showError("Código solicitado. Confira sua caixa de entrada e o spam. Antes de digitar, compare a frase de segurança.");
+    $("loginOtp").focus();
+  }catch(error){
+    showError("Não foi possível solicitar o código: "+(error.message||"erro desconhecido")+". Confira a conexão e as configurações de e-mail do Appwrite.");
+    $("sendCodeBtn").disabled=false;
+  }
 };
 window.verifyLogin = async function(){
   const code=$("loginOtp").value.trim();
-  if(!verificationStep&&!pendingTokenId){showError("Solicite um código primeiro.");return}
-  if(!/^\d{6}$/.test(code)){showError("Digite os 6 números recebidos por e-mail.");return}
-  $("verifyCodeBtn").disabled=true;showError(verificationStep?"Confirmando o e-mail...":"Confirmando acesso...");
+  if(!pendingTokenId){showError("Solicite um código primeiro.");return}
+  if(!/^\\d{6}$/.test(code)){showError("Digite os 6 números recebidos por e-mail.");return}
+  $("verifyCodeBtn").disabled=true;showError("Confirmando seu acesso...");
   try{
-    if(verificationStep){
-      await account.updateEmailVerificationOTP({userId:pendingVerificationUserId,secret:code});
-      const verifiedUser=await account.get();
-      if(!verifiedUser.emailVerification)throw new Error("O Appwrite ainda não confirmou a verificação do e-mail.");
-      verificationStep=false;pendingVerificationUserId="";pendingTokenId="";enterApp(verifiedUser);return;
-    }
     await account.createSession({tokenId:pendingTokenId,secret:code});
-    const user=await account.get();pendingTokenId="";
-    if(user.emailVerification){enterApp(user);return;}
-    showError("Acesso confirmado. Agora vamos verificar seu endereço de e-mail...");
-    const verification=await account.createEmailVerificationOTP();
-    pendingVerificationUserId=verification.userId;verificationStep=true;
-    $("loginOtp").value="";$("loginOtp").placeholder="Código de verificação do e-mail";
-    showError("Enviamos outro código para confirmar seu e-mail. Digite os 6 números. Ele vale por 15 minutos.");
-    $("verifyCodeBtn").disabled=false;$("loginOtp").focus();
-  }catch(error){showError(error.message || "Código inválido ou expirado. Solicite outro.");$("verifyCodeBtn").disabled=false}
+    pendingTokenId="";
+    const user=await account.get();
+    enterApp(user);
+  }catch(error){
+    showError(error.message||"Código inválido ou expirado. Solicite outro.");
+    $("verifyCodeBtn").disabled=false;
+  }
 };
 window.logout = async function(){
   try{await account.deleteSession({sessionId:"current"})}catch(e){}
   $("app").style.display="none";$("gate").style.display="grid";
   $("loginEmail").value="";$("loginEmail").disabled=false;$("loginOtp").value="";
-  $("codeArea").classList.add("hidden");$("sendCodeBtn").classList.remove("hidden");
+  $("codeArea").classList.add("hidden");$("loginPhrase").classList.add("hidden");$("sendCodeBtn").classList.remove("hidden");
   $("sendCodeBtn").disabled=false;$("verifyCodeBtn").disabled=false;
-  $("userEmail").textContent="";pendingTokenId="";pendingVerificationUserId="";verificationStep=false;window.limanGuestMode=false;currentUser=null;isGuest=false;currentConversationId=null;activeMessages=[];showError("Você saiu da sua conta.");
+  $("userEmail").textContent="";pendingTokenId="";window.limanGuestMode=false;currentUser=null;isGuest=false;currentConversationId=null;activeMessages=[];showError("Você saiu da sua conta.");
 };
 try{
   const user=await account.get();
-  if(user.emailVerification){enterApp(user)}
-  else{
-    const verification=await account.createEmailVerificationOTP();
-    pendingVerificationUserId=verification.userId;verificationStep=true;
-    $("loginEmail").value=user.email||"";$("loginEmail").disabled=true;
-    $("sendCodeBtn").classList.add("hidden");$("codeArea").classList.remove("hidden");
-    $("loginOtp").placeholder="Código de verificação do e-mail";
-    showError("Sua sessão existe, mas o e-mail ainda não foi verificado. Enviamos um código de 6 números; ele vale por 15 minutos.");
-  }
+  enterApp(user);
 }catch(e){}
+
 </script></body></html>
