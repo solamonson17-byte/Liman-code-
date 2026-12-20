@@ -270,7 +270,7 @@ window.handleSendMessage=async function(){
 window.requestLogin = async function(){
   window.limanGuestMode=false;
   const email=$("loginEmail").value.trim();
-  if(!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){showError("Digite um e-mail válido.");return}
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showError("Digite um e-mail válido.");return}
   $("sendCodeBtn").disabled=true;showError("Solicitando código ao Appwrite...");
   try{
     const token=await account.createEmailToken({userId:ID.unique(),email,phrase:true});
@@ -292,7 +292,7 @@ window.requestLogin = async function(){
 window.verifyLogin = async function(){
   const code=$("loginOtp").value.trim();
   if(!pendingTokenId){showError("Solicite um código primeiro.");return}
-  if(!/^\\d{6}$/.test(code)){showError("Digite os 6 números recebidos por e-mail.");return}
+  if(!/^\d{6}$/.test(code)){showError("Digite os 6 números recebidos por e-mail.");return}
   $("verifyCodeBtn").disabled=true;showError("Confirmando seu acesso...");
   try{
     await account.createSession({tokenId:pendingTokenId,secret:code});
