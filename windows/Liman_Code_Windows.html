@@ -35,10 +35,14 @@ select{width:100%;background:#090611;color:white;border:1px solid #49315e;border
 <div class="panel">
   <div class="eyebrow">INFORMAÇÕES ATUAIS</div><h2>Notícias, clima e horário</h2>
   <div class="notice" id="liveClock">Consultando o horário deste computador...</div>
-  <h3>Notícias recentes</h3>
-  <p class="muted">Pesquise manchetes atuais. Quando você perguntar sobre notícias no chat, o Liman poderá usar estes resultados como contexto.</p>
-  <div class="compose"><input id="newsQuery" value="Brasil" placeholder="Assunto das notícias"><button onclick="loadNews()">Pesquisar</button></div>
-  <div id="newsResults" class="notice">Clique em Pesquisar para carregar manchetes.</div>
+  <h3>Notícias ao vivo</h3>
+  <p class="muted">Manchetes recentes do Google Notícias, com links para as fontes. Atualização automática a cada 5 minutos enquanto esta tela estiver aberta.</p>
+  <div class="compose"><input id="newsQuery" value="Brasil" placeholder="Assunto das notícias"><button onclick="loadNews()">Atualizar agora</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+    <button onclick="setNewsTopic('Brasil')">Brasil</button><button onclick="setNewsTopic('Mundo')">Mundo</button><button onclick="setNewsTopic('Tecnologia e inteligência artificial')">Tecnologia</button><button onclick="setNewsTopic('Esportes')">Esportes</button><button onclick="setNewsTopic('Rio Grande do Sul')">Rio Grande do Sul</button>
+  </div>
+  <div id="newsUpdated" class="muted" style="margin-top:12px">Ainda não atualizado.</div>
+  <div id="newsResults" class="notice">Carregando as últimas manchetes...</div>
   <h3>Previsão do tempo</h3>
   <p class="muted">Digite uma cidade para consultar as condições atuais.</p>
   <div class="compose"><input id="weatherCity" placeholder="Ex.: Sant'Ana do Livramento"><button onclick="loadWeather()">Consultar</button></div>
@@ -91,23 +95,36 @@ function updateLiveClock(){
   const now=new Date();
   el.textContent="Agora: "+now.toLocaleString("pt-BR",{dateStyle:"full",timeStyle:"medium"});
 }
-updateLiveClock();setInterval(updateLiveClock,1000);
+updateLiveClock();setInterval(updateLiveClock,1000);setInterval(()=>{if(document.getElementById('world')?.classList.contains('show'))window.loadNews?.()},300000);
+window.setNewsTopic=function(topic){
+  document.getElementById("newsQuery").value=topic;
+  window.loadNews();
+};
 window.loadNews=async function(){
   const q=document.getElementById("newsQuery").value.trim()||"Brasil";
-  const out=document.getElementById("newsResults");out.textContent="Buscando notícias...";
+  const out=document.getElementById("newsResults"),updated=document.getElementById("newsUpdated");
+  out.textContent="Buscando as manchetes mais recentes...";
   try{
-    const r=await fetch("/api/news?q="+encodeURIComponent(q));
+    const r=await fetch("/api/news?q="+encodeURIComponent(q),{cache:"no-store"});
     const data=await r.json();if(!r.ok)throw new Error(data.error||"Falha ao buscar notícias.");
     out.innerHTML="";
-    if(!data.items.length){out.textContent="Nenhuma manchete encontrada.";return}
+    if(!data.items.length){out.textContent="Nenhuma manchete encontrada para este assunto.";updated.textContent="Consulta feita em "+new Date().toLocaleString("pt-BR");return}
     for(const item of data.items){
-      const p=document.createElement("p");const a=document.createElement("a");
-      a.href=item.link;a.target="_blank";a.rel="noopener noreferrer";a.textContent=item.title;
-      p.appendChild(a);const small=document.createElement("small");
-      small.textContent=" • "+(item.source||"Fonte")+" • "+(item.date||"");p.appendChild(small);out.appendChild(p);
+      const article=document.createElement("article");
+      article.style.cssText="padding:12px 4px;border-bottom:1px solid #30203f";
+      const a=document.createElement("a");
+      a.href=item.link;a.target="_blank";a.rel="noopener noreferrer";
+      a.style.cssText="color:#e6ccff;font-weight:700;text-decoration:none;line-height:1.5";
+      a.textContent=item.title;
+      const small=document.createElement("div");
+      small.style.cssText="margin-top:6px;color:#a99bbd;font-size:11px";
+      small.textContent=(item.source||"Fonte")+" • "+(item.date||"Data não informada");
+      article.append(a,small);out.appendChild(article);
     }
-  }catch(e){out.textContent="Não foi possível buscar notícias: "+e.message}
+    updated.textContent="Última atualização: "+new Date().toLocaleString("pt-BR")+" • "+data.items.length+" manchetes • "+q;
+  }catch(e){out.textContent="Não foi possível buscar notícias: "+e.message;updated.textContent="Falha na atualização. Tente novamente quando a internet estiver disponível."}
 };
+window.loadNews();
 window.loadWeather=async function(){
   const city=document.getElementById("weatherCity").value.trim();
   const out=document.getElementById("weatherResults");
