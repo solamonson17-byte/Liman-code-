@@ -29,6 +29,44 @@ class LimanRequestHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self):
+        parsed = urllib.parse.urlsplit(self.path)
+        if parsed.path != "/api/chat":
+            self.send_json(404, {"error": "Rota não encontrada."})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 1_000_000:
+                self.send_json(400, {"error": "Mensagem vazia ou muito grande."})
+                return
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            model = payload.get("model", "")
+            if model not in ("qwen2.5-coder:1.5b", "deepseek-coder:1.3b"):
+                self.send_json(400, {"error": "Modelo não permitido nesta versão."})
+                return
+            messages = payload.get("messages")
+            if not isinstance(messages, list):
+                prompt = str(payload.get("prompt", "")).strip()
+                if not prompt:
+                    self.send_json(400, {"error": "Digite uma mensagem."})
+                    return
+                messages = [{"role": "user", "content": prompt}]
+            request_body = json.dumps({"model": model, "messages": messages, "stream": False}).encode("utf-8")
+            request = urllib.request.Request(
+                "http://127.0.0.1:11434/api/chat",
+                data=request_body,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(request, timeout=180) as response:
+                result = json.loads(response.read().decode("utf-8"))
+            answer = result.get("message", {}).get("content", "")
+            self.send_json(200, {"answer": answer})
+        except urllib.error.URLError:
+            self.send_json(503, {"error": "O Ollama não respondeu. Abra o Ollama e confirme que o modelo está instalado."})
+        except Exception as exc:
+            self.send_json(502, {"error": "Falha ao conversar com o modelo local: " + str(exc)})
+
     def do_GET(self):
         parsed = urllib.parse.urlsplit(self.path)
         params = urllib.parse.parse_qs(parsed.query)
