@@ -260,11 +260,13 @@ window.handleSendMessage=async function(){
   // Perguntas explícitas sobre distância entre dois locais usam uma rota calculada,
   // não a memória do modelo de linguagem.
   const routeIntent=/(?:\b\d+(?:[.,]\d+)?\s*km\b|\bdist[aâ]ncia\b|\bquantos?\s*(?:quil[oô]metros|km)\b)/i.test(prompt);
-  const routeMatch=prompt.match(/\bde\s+(.+?)\s+(?:para|at[eé])\s+(.+?)\s*[?.!]*$/i);
+  // Aceita formas comuns: "de A para B", "de A até B" e "entre A e B".
+  const routeMatch=prompt.match(/\bde\s+(.+?)\s+(?:para|at[eé]|a)\s+(.+?)\s*[?.!]*$/i)
+    || prompt.match(/\bentre\s+(.+?)\s+e\s+(.+?)\s*[?.!]*$/i);
   if(routeIntent && routeMatch){
     try{
-      const origin=routeMatch[1].replace(/^\d+(?:[.,]\d+)?\s*km\s*/i,"").trim();
-      const destination=routeMatch[2].trim();
+      const origin=routeMatch[1].replace(/^\d+(?:[.,]\d+)?\s*km\s*/i,"").trim().replace(/[?.!]+$/,"");
+      const destination=routeMatch[2].trim().replace(/[?.!]+$/,"");
       const routeResponse=await fetch("/api/distance?origin="+encodeURIComponent(origin)+"&destination="+encodeURIComponent(destination),{cache:"no-store"});
       const routeData=await routeResponse.json();
       if(!routeResponse.ok)throw new Error(routeData.error||"Não foi possível confirmar a rota.");
@@ -276,6 +278,12 @@ window.handleSendMessage=async function(){
       loading.textContent="Não consegui confirmar a distância pela consulta de rotas: "+(error.message||"erro desconhecido")+". Não vou chutar um número.";
       activeMessages.pop();
     }
+    log.scrollTop=log.scrollHeight;
+    return;
+  }
+  if(routeIntent && !routeMatch){
+    loading.textContent="Posso calcular a rota, mas preciso identificar os dois locais. Escreva, por exemplo: 'distância entre Sant'Ana do Livramento e Jurerê'.";
+    activeMessages.pop();
     log.scrollTop=log.scrollHeight;
     return;
   }
