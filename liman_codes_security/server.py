@@ -7,6 +7,7 @@ import urllib.error
 import urllib.request
 
 from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from database import connect, initialize
@@ -20,6 +21,14 @@ RATE_LIMIT = 8
 RATE_WINDOW = 600
 
 app = FastAPI(title="Liman Code Security API", version="1.0.0")
+allowed_origins = [item.strip() for item in os.getenv("LIMAN_ALLOWED_ORIGINS", "").split(",") if item.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-Appwrite-User-JWT"],
+)
 
 @app.on_event("startup")
 def startup():
