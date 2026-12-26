@@ -167,7 +167,7 @@ const account = new Account(client);
 const tablesDB = new TablesDB(client);
 const DATABASE_ID = "liman-data";
 const TABLE_ID = "conversations";
-let pendingTokenId = "";
+let pendingUserId = "";
 let isGuest = false;
 let currentUser = null;
 let currentConversationId = null;
@@ -316,7 +316,7 @@ window.handleSendMessage=async function(){
 };
 
 window.resendLoginCode = async function(){
-  pendingTokenId="";
+  pendingUserId="";
   $("loginOtp").value="";
   $("loginPhrase").classList.add("hidden");
   $("codeArea").classList.add("hidden");
@@ -334,7 +334,7 @@ window.requestLogin = async function(){
   $("sendCodeBtn").disabled=true;showError("Solicitando código ao Appwrite...");
   try{
     const token=await account.createEmailToken({userId:ID.unique(),email,phrase:true});
-    pendingTokenId=token.$id;
+    pendingUserId=token.userId;
     const phrase=$("loginPhrase");
     if(token.phrase && phrase){
       phrase.textContent="Frase de segurança: "+token.phrase+". Confira se a mesma frase aparece no e-mail recebido.";
@@ -351,12 +351,12 @@ window.requestLogin = async function(){
 };
 window.verifyLogin = async function(){
   const code=$("loginOtp").value.trim();
-  if(!pendingTokenId){showError("Solicite um código primeiro.");return}
+  if(!pendingUserId){showError("Solicite um código primeiro.");return}
   if(!/^\d{6}$/.test(code)){showError("Digite os 6 números recebidos por e-mail.");return}
   $("verifyCodeBtn").disabled=true;showError("Confirmando seu acesso...");
   try{
-    await account.createSession({tokenId:pendingTokenId,secret:code});
-    pendingTokenId="";
+    await account.createSession({userId:pendingUserId,secret:code});
+    pendingUserId="";
     const user=await account.get();
     enterApp(user);
   }catch(error){
@@ -370,7 +370,7 @@ window.logout = async function(){
   $("loginEmail").value="";$("loginEmail").disabled=false;$("loginOtp").value="";
   $("codeArea").classList.add("hidden");$("loginPhrase").classList.add("hidden");$("sendCodeBtn").classList.remove("hidden");
   $("sendCodeBtn").disabled=false;$("verifyCodeBtn").disabled=false;
-  $("userEmail").textContent="";pendingTokenId="";window.limanGuestMode=false;currentUser=null;isGuest=false;currentConversationId=null;activeMessages=[];showError("Você saiu da sua conta.");
+  $("userEmail").textContent="";pendingUserId="";window.limanGuestMode=false;currentUser=null;isGuest=false;currentConversationId=null;activeMessages=[];showError("Você saiu da sua conta.");
 };
 try{
   const user=await account.get();
