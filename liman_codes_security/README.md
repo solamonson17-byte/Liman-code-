@@ -14,7 +14,7 @@ Este serviço valida sessões diretamente no Appwrite e nunca confia em IDs de u
 - Auditoria não registra códigos completos nem tokens.
 
 ## Variáveis privadas obrigatórias
-LIMAN_CODE_PEPPER (mínimo 32 caracteres aleatórios), APPWRITE_PROJECT_ID, OWNER_USER_ID (ID da conta Appwrite, não e-mail), LIMAN_SECURITY_DB (caminho persistente) e LIMAN_ACCESS_DURATION_DAYS (manter em 30).
+LIMAN_CODE_PEPPER (mínimo 32 caracteres aleatórios), APPWRITE_PROJECT_ID, OWNER_USER_ID (ID da conta Appwrite, não e-mail), LIMAN_SECURITY_DB (caminho persistente), LIMAN_ACCESS_DURATION_DAYS (manter em 30) e LIMAN_ALLOWED_ORIGINS (origens exatas dos clientes web, separadas por vírgula).
 
 Nunca coloque essas variáveis em HTML, APK, repositório ou logs.
 
@@ -37,6 +37,6 @@ O código completo só aparece na resposta de criação. A listagem nunca revela
 Instale requirements.txt, configure as variáveis e execute:
 uvicorn server:app --host 0.0.0.0 --port 8000
 
-Use HTTPS e disco persistente em produção. O SQLite deve rodar em uma única instância. Para múltiplas instâncias, use banco transacional compartilhado. Não habilite pagamentos até integrar e validar webhook assinado de um provedor. Criar um código pelo painel não confirma automaticamente pagamento.
+Há um Dockerfile para empacotar o serviço. Use HTTPS e disco persistente em produção. O SQLite deve rodar em uma única instância. Para múltiplas instâncias, use banco transacional compartilhado. Não habilite pagamentos até integrar e validar webhook assinado de um provedor. Criar um código pelo painel não confirma automaticamente pagamento.
 
-Este serviço não acessa bancos, cartões, senhas bancárias nem realiza transferências. O código-fonte ainda precisa ser hospedado e testado em ambiente de produção antes de ativar no aplicativo.
+Este serviço não acessa bancos, cartões, senhas bancárias nem realiza transferências. O código-fonte ainda precisa ser hospedado e testado em ambiente de produção antes de ativar no aplicativo. O painel do aplicativo e a versão Android ainda precisam ser conectados a estas rotas.
