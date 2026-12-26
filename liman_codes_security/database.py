@@ -12,6 +12,8 @@ def connect():
     conn.execute("PRAGMA busy_timeout = 20000")
     try:
         yield conn
+        if conn.in_transaction:
+            conn.commit()
     except Exception:
         if conn.in_transaction:
             conn.rollback()
