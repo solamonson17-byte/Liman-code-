@@ -180,6 +180,7 @@ private fun LimanApp() {
                 "Revisar código" -> {
                     ToolScreen("Revisar código", "Cole abaixo o código que deseja analisar.", code, { code = it }, output, busy, "Revisar com DeepSeek") { askAi(true) }
                 }
+                "Modo Chefe" -> TeamBossScreen(qwenUrl, qwenModel, qwenKey, onBack = { page = "Início" }, onSettings = { page = "Configurações" })
                 "Histórico" -> HistoryScreen(history, onClear = { history = emptyList(); prefs.edit().remove("history").apply() })
                 "Configurações" -> SettingsScreen(
                     qwenUrl, { qwenUrl = it }, qwenModel, { qwenModel = it }, qwenKey, { qwenKey = it },
@@ -227,6 +228,7 @@ private fun HomeScreen(onNavigate: (String) -> Unit) {
             HomeTile("⚙", "Configurações", Modifier.weight(1f)) { onNavigate("Configurações") }
         }
         Spacer(Modifier.height(18.dp))
+        Button(onClick = { onNavigate("Modo Chefe") }, modifier = Modifier.fillMaxWidth()) { Text("Modo Chefe • Equipe") }
         Text("Configure os serviços de IA para começar.", color = Muted, fontSize = 12.sp)
         Text("Criador: Solano Machado Monson", color = Color.Gray, fontSize = 11.sp)
     }
@@ -356,7 +358,7 @@ private fun loadHistory(prefs: android.content.SharedPreferences): List<String> 
     } catch (_: Exception) { emptyList() }
 }
 
-private fun requestChat(base: String, model: String, apiKey: String, system: String, user: String): String {
+internal fun requestChat(base: String, model: String, apiKey: String, system: String, user: String): String {
     val trimmed = base.trim().trimEnd('/')
     val endpoint = if (trimmed.endsWith("/chat/completions")) trimmed else "$trimmed/chat/completions"
     val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
