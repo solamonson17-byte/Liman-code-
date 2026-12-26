@@ -39,7 +39,7 @@ private val Purple = Color(0xFFB56CFF)
 private val Bg = Color(0xFF0D0914)
 private val Panel = Color(0xFF21152E)
 private val Muted = Color(0xFFBDB0CA)
-private const val REPO_URL = "https://github.com/solamonson17-byte/Claude-code-de-gra-a-liman-code-/releases"
+private const val REPO_URL = "https://github.com/solamonson17-byte/Liman-code-/releases"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
