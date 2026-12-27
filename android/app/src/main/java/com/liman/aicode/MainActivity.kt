@@ -282,6 +282,22 @@ private fun LimanApp() {
     }
 
     Surface(Modifier.fillMaxSize(), color = Bg) {
+        if (!authenticated) {
+            WelcomeLoginScreen(
+                loading = authChecking || authBusy,
+                email = authEmail,
+                onEmailChange = { value ->
+                    authEmail = value
+                    if (authStep != 0) { authStep = 0; pendingUserId = ""; authCode = "" }
+                },
+                code = authCode,
+                onCodeChange = { authCode = it.filter(Char::isDigit).take(6) },
+                step = authStep,
+                error = authError,
+                onSendCode = { sendLoginCode() },
+                onConfirmCode = { confirmLoginCode() }
+            )
+        } else {
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxWidth().background(Color(0xFF171020)).padding(horizontal = 18.dp, vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -322,6 +338,103 @@ private fun LimanApp() {
                         label = { Text(when(item) { "Criar projeto" -> "Criar"; "Revisar código" -> "Revisar"; "Configurações" -> "Ajustes"; else -> item }, fontSize = 9.sp) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Purple, selectedTextColor = Purple, indicatorColor = Panel, unselectedTextColor = Muted, unselectedIconColor = Muted))
                 }
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun WelcomeLoginScreen(
+    loading: Boolean,
+    email: String,
+    onEmailChange: (String) -> Unit,
+    code: String,
+    onCodeChange: (String) -> Unit,
+    step: Int,
+    error: String,
+    onSendCode: () -> Unit,
+    onConfirmCode: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("✦", color = Purple, fontSize = 30.sp)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text("LIMAN CODE", color = Color.White, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text("SEU ESPAÇO DE CRIAÇÃO COM IA", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        AsyncImage(model = LIMAN_HERO_IMAGE, contentDescription = "Ambiente tecnológico Liman Code",
+            modifier = Modifier.fillMaxWidth().height(190.dp), contentScale = ContentScale.Crop)
+        Spacer(Modifier.height(18.dp))
+        Text("Bem-vindo ao Liman Code", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Transforme suas ideias em projetos com a ajuda da inteligência artificial.",
+            color = Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(20.dp))
+        FeatureWelcomeCard("Criar projetos", "Descreva o que deseja desenvolver e receba ajuda para começar.", LIMAN_PROJECT_IMAGE)
+        Spacer(Modifier.height(10.dp))
+        FeatureWelcomeCard("Equipe de IA", "Designer, Pesquisador e Programador: funções diferentes em evolução.", LIMAN_TEAM_IMAGE)
+        Spacer(Modifier.height(10.dp))
+        FeatureWelcomeCard("Revisar e organizar", "Analise código, acompanhe melhorias e consulte seu histórico na conta.")
+        Spacer(Modifier.height(24.dp))
+        Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp)) {
+                Text("Fazer login", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("Digite seu e-mail. Enviaremos um código de seis dígitos.", color = Muted, fontSize = 12.sp)
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(value = email, onValueChange = onEmailChange, modifier = Modifier.fillMaxWidth(),
+                    enabled = !loading, singleLine = true, label = { Text("Seu e-mail") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), colors = fieldColors())
+                if (step == 0) {
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = onSendCode, enabled = !loading, modifier = Modifier.fillMaxWidth().height(50.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF713BD1))) {
+                        Text(if (loading) "Aguarde..." else "Enviar código de acesso")
+                    }
+                } else {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(value = code, onValueChange = onCodeChange, modifier = Modifier.fillMaxWidth(),
+                        enabled = !loading, singleLine = true, label = { Text("Código de 6 dígitos") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), colors = fieldColors())
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = onConfirmCode, enabled = !loading, modifier = Modifier.fillMaxWidth().height(50.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF713BD1))) {
+                        Text(if (loading) "Confirmando..." else "Confirmar e entrar")
+                    }
+                }
+                if (error.isNotBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(error, color = if (error.contains("Não foi possível")) Color(0xFFFFB4AB) else Muted, fontSize = 11.sp)
+                }
+                Spacer(Modifier.height(6.dp))
+                Text("O código expira em 15 minutos e só pode ser usado uma vez.", color = Muted, fontSize = 10.sp)
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        Text("Liman Code • Windows e Android", color = Muted, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun FeatureWelcomeCard(title: String, description: String, image: String? = null) {
+    Surface(color = Panel, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (image != null) {
+                AsyncImage(model = image, contentDescription = title,
+                    modifier = Modifier.size(width = 104.dp, height = 76.dp), contentScale = ContentScale.Crop)
+            } else {
+                Box(Modifier.size(104.dp, 76.dp).background(Color(0xFF34204C), RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center) { Text("⌘", color = Purple, fontSize = 32.sp) }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(description, color = Muted, fontSize = 11.sp)
             }
         }
     }
