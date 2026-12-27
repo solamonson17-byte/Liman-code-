@@ -584,6 +584,40 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     cursorColor = Purple
 )
 
+
+private data class AppwriteHttpResult(val status: Int, val body: String, val cookie: String)
+
+private fun appwriteRequest(method: String, path: String, payload: JSONObject? = null, cookie: String? = null): AppwriteHttpResult {
+    val connection = (URL(APPWRITE_ENDPOINT + path).openConnection() as HttpURLConnection).apply {
+        requestMethod = method
+        connectTimeout = 15000
+        readTimeout = 20000
+        setRequestProperty("X-Appwrite-Project", APPWRITE_PROJECT_ID)
+        setRequestProperty("X-Appwrite-Platform", APPWRITE_PLATFORM)
+        setRequestProperty("Content-Type", "application/json")
+        if (!cookie.isNullOrBlank()) setRequestProperty("Cookie", cookie)
+        if (payload != null) doOutput = true
+    }
+    try {
+        if (payload != null) connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val body = stream?.bufferedReader()?.use { it.readText() } ?: ""
+        val setCookie = connection.headerFields.entries
+            .firstOrNull { it.key?.equals("Set-Cookie", ignoreCase = true) == true }
+            ?.value.orEmpty().map { it.substringBefore(';') }.filter { it.contains('=') }.joinToString("; ")
+        return AppwriteHttpResult(status, body, setCookie)
+    } finally { connection.disconnect() }
+}
+
+private fun appwriteMessage(body: String): String {
+    return try {
+        JSONObject(body).optString("message").ifBlank { "O serviço de login não respondeu corretamente." }
+    } catch (_: Exception) {
+        body.take(180).ifBlank { "Falha de comunicação com o serviço de login." }
+    }
+}
+
 private fun loadHistory(prefs: android.content.SharedPreferences): List<String> {
     return try {
         val array = JSONArray(prefs.getString("history", "[]"))
