@@ -13,6 +13,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,12 +25,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -40,6 +47,12 @@ private val Bg = Color(0xFF0D0914)
 private val Panel = Color(0xFF21152E)
 private val Muted = Color(0xFFBDB0CA)
 private const val REPO_URL = "https://github.com/solamonson17-byte/Liman-code-/releases"
+private const val APPWRITE_ENDPOINT = "https://nyc.cloud.appwrite.io/v1"
+private const val APPWRITE_PROJECT_ID = "6b280e3100091204f72d"
+private const val APPWRITE_PLATFORM = "com.liman.aicode"
+private const val LIMAN_HERO_IMAGE = "__LIMAN_HERO__"
+private const val LIMAN_PROJECT_IMAGE = "__LIMAN_PROJECTS__"
+private const val LIMAN_TEAM_IMAGE = "__LIMAN_TEAM__"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,6 +65,16 @@ class MainActivity : ComponentActivity() {
 private fun LimanApp() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("liman_android", 0) }
+    var authenticated by remember { mutableStateOf(false) }
+    var authChecking by remember { mutableStateOf(true) }
+    var authEmail by remember { mutableStateOf("") }
+    var authCode by remember { mutableStateOf("") }
+    var authError by remember { mutableStateOf("") }
+    var authBusy by remember { mutableStateOf(false) }
+    var authStep by remember { mutableIntStateOf(0) }
+    var pendingUserId by remember { mutableStateOf("") }
+    var authCookie by remember { mutableStateOf(prefs.getString("appwrite_cookie", "") ?: "") }
+    var accountEmail by remember { mutableStateOf("") }
     var page by remember { mutableStateOf("Início") }
     var prompt by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
