@@ -41,9 +41,9 @@ THEMES = {
     "Claro": {"accent": "#7772d9", "hover": "#928cf0"},
 }
 
-BG = "#101018"
-PANEL = "#191824"
-CARD = "#211f2d"
+BG = "#10131b"
+PANEL = "#191e2a"
+CARD = "#222938"
 TEXT = "#f5f1fb"
 MUTED = "#aaa3b8"
 BORDER = "#302b3d"
@@ -129,23 +129,23 @@ class LimanApp:
         outer = tk.Frame(self.root, bg=BG)
         outer.pack(fill="both", expand=True)
 
-        self.sidebar = tk.Frame(outer, bg="#15131e", width=220)
+        self.sidebar = tk.Frame(outer, bg="#171c28", width=220)
         self.sidebar.pack(side="left", fill="y")
         self.sidebar.pack_propagate(False)
 
-        brand = tk.Frame(self.sidebar, bg="#15131e")
+        brand = tk.Frame(self.sidebar, bg="#171c28")
         brand.pack(fill="x", padx=18, pady=(22, 28))
-        logo = tk.Label(brand, text="LC", bg="#15131e", fg=self.accent,
+        logo = tk.Label(brand, text="LC", bg="#171c28", fg=self.accent,
                         font=("Segoe UI", 27, "bold"))
         logo.pack(anchor="w")
-        self.label(brand, "LIMAN CODE", 13, TEXT, True, bg="#15131e").pack(anchor="w")
-        self.label(brand, "SEU ESPAÇO DE PROGRAMAÇÃO", 7, MUTED, bg="#15131e").pack(anchor="w", pady=(3, 0))
+        self.label(brand, "LIMAN CODE", 13, TEXT, True, bg="#171c28").pack(anchor="w")
+        self.label(brand, "SEU ESPAÇO DE PROGRAMAÇÃO", 7, MUTED, bg="#171c28").pack(anchor="w", pady=(3, 0))
 
         self.nav_buttons = {}
         for name, glyph in [("Início", "⌂"), ("Criar", "+"), ("Provedores de IA", "✦"),
                             ("Aparência", "◐"), ("Planos", "◇")]:
             b = tk.Button(self.sidebar, text=f"  {glyph}    {name}", anchor="w",
-                          command=lambda n=name: self.show_page(n), bg="#15131e",
+                          command=lambda n=name: self.show_page(n), bg="#171c28",
                           fg=TEXT, activebackground=CARD, activeforeground="white",
                           relief="flat", bd=0, padx=18, pady=13, cursor="hand2",
                           font=("Segoe UI", 10))
@@ -153,7 +153,7 @@ class LimanApp:
             self.nav_buttons[name] = b
 
         self.label(self.sidebar, "GRÁTIS PARA COMEÇAR", 8, "#a99dbd", True,
-                   bg="#15131e").pack(side="bottom", anchor="w", padx=20, pady=18)
+                   bg="#171c28").pack(side="bottom", anchor="w", padx=20, pady=18)
 
         self.main = tk.Frame(outer, bg=BG)
         self.main.pack(side="left", fill="both", expand=True)
@@ -178,7 +178,7 @@ class LimanApp:
         self.clear_content()
         self.header_title.config(text=page if page != "Início" else "Bem-vindo ao Liman Code")
         for name, button in self.nav_buttons.items():
-            button.configure(bg=CARD if name == page else "#15131e",
+            button.configure(bg=CARD if name == page else "#171c28",
                              fg="white" if name == page else MUTED)
         if page == "Início":
             self.build_home()
@@ -196,14 +196,14 @@ class LimanApp:
                         highlightthickness=1, highlightbackground=BORDER)
 
     def build_home(self):
-        hero = tk.Frame(self.content, bg="#1d1830", padx=28, pady=25)
+        hero = tk.Frame(self.content, bg="#1c2639", padx=28, pady=25)
         hero.pack(fill="x", pady=(0, 18))
-        self.label(hero, "OLÁ! VAMOS CRIAR ALGO INCRÍVEL?", 9, "#c6a9ff", True,
-                   bg="#1d1830").pack(anchor="w")
-        self.label(hero, "Sua próxima ideia começa aqui.", 24, TEXT, True,
-                   bg="#1d1830").pack(anchor="w", pady=(8, 5))
-        self.label(hero, "Programe, experimente e aprenda com a ajuda das suas IAs.", 10,
-                   MUTED, bg="#1d1830").pack(anchor="w")
+        self.label(hero, "WORKSPACE  /  LIMAN CODE", 9, "#c6a9ff", True,
+                   bg="#1c2639").pack(anchor="w")
+        self.label(hero, "Área de trabalho", 24, TEXT, True,
+                   bg="#1c2639").pack(anchor="w", pady=(8, 5))
+        self.label(hero, "Crie projetos e organize suas ferramentas de desenvolvimento.", 10,
+                   MUTED, bg="#1c2639").pack(anchor="w")
         self.button(hero, "＋  Criar projeto", lambda: self.show_page("Criar"), True).pack(anchor="w", pady=(18, 0))
 
         self.label(self.content, "Acesso rápido", 14, TEXT, True).pack(anchor="w", pady=(4, 12))

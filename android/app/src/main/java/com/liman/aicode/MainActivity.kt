@@ -36,8 +36,8 @@ import java.net.URL
 import kotlin.concurrent.thread
 
 private val Purple = Color(0xFFB56CFF)
-private val Bg = Color(0xFF0D0914)
-private val Panel = Color(0xFF21152E)
+private val Bg = Color(0xFF10131B)
+private val Panel = Color(0xFF222938)
 private val Muted = Color(0xFFBDB0CA)
 private const val REPO_URL = "https://github.com/solamonson17-byte/Liman-code-/releases"
 
@@ -161,13 +161,13 @@ private fun LimanApp() {
 
     Surface(Modifier.fillMaxSize(), color = Bg) {
         Column(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxWidth().background(Color(0xFF171020)).padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Column(Modifier.fillMaxWidth().background(Color(0xFF171C28)).padding(horizontal = 18.dp, vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("♛", color = Purple, fontSize = 30.sp)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("LIMAN AI CODE", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
-                        Text("ANDROID • BETA", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
+                        Text("LIMAN CODE", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                        Text("ÁREA DE TRABALHO", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
                     }
                     Text(status, color = if (busy) Color(0xFFFFD27D) else Purple, fontSize = 11.sp)
                 }
@@ -193,7 +193,7 @@ private fun LimanApp() {
                 "Atualizações" -> UpdatesScreen { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) }
             }
             Spacer(Modifier.weight(1f))
-            NavigationBar(containerColor = Color(0xFF171020)) {
+            NavigationBar(containerColor = Color(0xFF171C28)) {
                 listOf("Início", "Criar projeto", "Revisar código", "Histórico", "Configurações").forEach { item ->
                     NavigationBarItem(selected = page == item, onClick = { page = item },
                         icon = { Text(when(item) { "Início" -> "⌂"; "Criar projeto" -> "+"; "Revisar código" -> "✓"; "Histórico" -> "▤"; else -> "⚙" }, fontSize = 17.sp) },
@@ -210,8 +210,8 @@ private fun HomeScreen(onNavigate: (String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(20.dp))
         Text("♛", color = Purple, fontSize = 64.sp)
-        Text("Bem-vindo!", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Bold)
-        Text("Seu espaço para criar software com IA", color = Muted, fontSize = 13.sp)
+        Text("Área de trabalho", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+        Text("Projetos e ferramentas de desenvolvimento", color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(24.dp))
         InfoCard("QWEN", "IA principal • criação de projetos")
         Spacer(Modifier.height(10.dp))
