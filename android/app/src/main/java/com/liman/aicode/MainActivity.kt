@@ -13,8 +13,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,17 +23,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -47,12 +40,6 @@ private val Bg = Color(0xFF0D0914)
 private val Panel = Color(0xFF21152E)
 private val Muted = Color(0xFFBDB0CA)
 private const val REPO_URL = "https://github.com/solamonson17-byte/Liman-code-/releases"
-private const val APPWRITE_ENDPOINT = "https://nyc.cloud.appwrite.io/v1"
-private const val APPWRITE_PROJECT_ID = "6b280e3100091204f72d"
-private const val APPWRITE_PLATFORM = "com.liman.aicode"
-private const val LIMAN_HERO_IMAGE = "__LIMAN_HERO__"
-private const val LIMAN_PROJECT_IMAGE = "__LIMAN_PROJECTS__"
-private const val LIMAN_TEAM_IMAGE = "__LIMAN_TEAM__"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,16 +52,6 @@ class MainActivity : ComponentActivity() {
 private fun LimanApp() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("liman_android", 0) }
-    var authenticated by remember { mutableStateOf(false) }
-    var authChecking by remember { mutableStateOf(true) }
-    var authEmail by remember { mutableStateOf("") }
-    var authCode by remember { mutableStateOf("") }
-    var authError by remember { mutableStateOf("") }
-    var authBusy by remember { mutableStateOf(false) }
-    var authStep by remember { mutableIntStateOf(0) }
-    var pendingUserId by remember { mutableStateOf("") }
-    var authCookie by remember { mutableStateOf(prefs.getString("appwrite_cookie", "") ?: "") }
-    var accountEmail by remember { mutableStateOf("") }
     var page by remember { mutableStateOf("Início") }
     var prompt by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
@@ -92,105 +69,6 @@ private fun LimanApp() {
     var showDeepKey by remember { mutableStateOf(false) }
     var speechPurpose by remember { mutableStateOf("text") }
     var voiceReplyEnabled by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        if (authCookie.isBlank()) {
-            authChecking = false
-        } else {
-            val response = withContext(Dispatchers.IO) { appwriteRequest("GET", "/account", cookie = authCookie) }
-            if (response.status in 200..299) {
-                val user = JSONObject(response.body)
-                accountEmail = user.optString("email")
-                authenticated = true
-            } else {
-                prefs.edit().remove("appwrite_cookie").apply()
-                authCookie = ""
-            }
-            authChecking = false
-        }
-    }
-
-    fun sendLoginCode() {
-        val email = authEmail.trim()
-        if (!email.matches(Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))) {
-            authError = "Digite um endereço de e-mail válido."
-            return
-        }
-        authBusy = true
-        authError = "Enviando o código para seu e-mail..."
-        thread {
-            val response = try {
-                appwriteRequest("POST", "/account/tokens/email",
-                    JSONObject().put("userId", UUID.randomUUID().toString()).put("email", email))
-            } catch (e: Exception) {
-                AppwriteHttpResult(0, e.message ?: "Falha de conexão", "")
-            }
-            (context as? ComponentActivity)?.runOnUiThread {
-                if (response.status in 200..299) {
-                    val token = JSONObject(response.body)
-                    pendingUserId = token.optString("userId", token.optString("$" + "id"))
-                    authStep = if (pendingUserId.isNotBlank()) 1 else 0
-                    authError = if (pendingUserId.isNotBlank()) "Código enviado. Confira sua caixa de entrada e o spam."
-                        else "O serviço não retornou o identificador do código. Tente novamente."
-                } else {
-                    authError = "Não foi possível enviar o código: " + appwriteMessage(response.body) + " (HTTP " + response.status + ")."
-                }
-                authBusy = false
-            }
-        }
-    }
-
-    fun confirmLoginCode() {
-        val codeValue = authCode.trim()
-        if (pendingUserId.isBlank()) { authError = "Digite seu e-mail e solicite o código primeiro."; return }
-        if (!codeValue.matches(Regex("^\\d{6}$"))) { authError = "Digite os seis números recebidos por e-mail."; return }
-        authBusy = true
-        authError = "Confirmando seu acesso..."
-        thread {
-            val session = try {
-                appwriteRequest("POST", "/account/sessions/token",
-                    JSONObject().put("userId", pendingUserId).put("secret", codeValue))
-            } catch (e: Exception) {
-                AppwriteHttpResult(0, e.message ?: "Falha de conexão", "")
-            }
-            val cookie = session.cookie
-            val userResponse = if (session.status in 200..299 && cookie.isNotBlank()) {
-                try { appwriteRequest("GET", "/account", cookie = cookie) }
-                catch (e: Exception) { AppwriteHttpResult(0, e.message ?: "Falha ao consultar a conta", "") }
-            } else session
-            (context as? ComponentActivity)?.runOnUiThread {
-                if (session.status in 200..299 && cookie.isNotBlank() && userResponse.status in 200..299) {
-                    val user = JSONObject(userResponse.body)
-                    authCookie = cookie
-                    accountEmail = user.optString("email", authEmail.trim())
-                    prefs.edit().putString("appwrite_cookie", cookie).apply()
-                    authenticated = true
-                    authError = ""
-                    authCode = ""
-                    pendingUserId = ""
-                    authStep = 0
-                } else {
-                    authError = "Não foi possível confirmar o código: " + appwriteMessage(userResponse.body) + " (HTTP " + userResponse.status + "). Confira os seis dígitos e tente novamente."
-                }
-                authBusy = false
-            }
-        }
-    }
-
-    fun logout() {
-        if (authCookie.isNotBlank()) thread {
-            try { appwriteRequest("DELETE", "/account/sessions/current", cookie = authCookie) } catch (_: Exception) {}
-        }
-        prefs.edit().remove("appwrite_cookie").apply()
-        authCookie = ""
-        authenticated = false
-        accountEmail = ""
-        authEmail = ""
-        authCode = ""
-        authStep = 0
-        pendingUserId = ""
-        page = "Início"
-    }
-
     val speechEngine = remember { TextToSpeech(context, null) }
     DisposableEffect(speechEngine) {
         speechEngine.language = Locale("pt", "BR")
@@ -282,22 +160,6 @@ private fun LimanApp() {
     }
 
     Surface(Modifier.fillMaxSize(), color = Bg) {
-        if (!authenticated) {
-            WelcomeLoginScreen(
-                loading = authChecking || authBusy,
-                email = authEmail,
-                onEmailChange = { value ->
-                    authEmail = value
-                    if (authStep != 0) { authStep = 0; pendingUserId = ""; authCode = "" }
-                },
-                code = authCode,
-                onCodeChange = { authCode = it.filter(Char::isDigit).take(6) },
-                step = authStep,
-                error = authError,
-                onSendCode = { sendLoginCode() },
-                onConfirmCode = { confirmLoginCode() }
-            )
-        } else {
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxWidth().background(Color(0xFF171020)).padding(horizontal = 18.dp, vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -338,103 +200,6 @@ private fun LimanApp() {
                         label = { Text(when(item) { "Criar projeto" -> "Criar"; "Revisar código" -> "Revisar"; "Configurações" -> "Ajustes"; else -> item }, fontSize = 9.sp) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Purple, selectedTextColor = Purple, indicatorColor = Panel, unselectedTextColor = Muted, unselectedIconColor = Muted))
                 }
-            }
-        }
-        }
-    }
-}
-
-@Composable
-private fun WelcomeLoginScreen(
-    loading: Boolean,
-    email: String,
-    onEmailChange: (String) -> Unit,
-    code: String,
-    onCodeChange: (String) -> Unit,
-    step: Int,
-    error: String,
-    onSendCode: () -> Unit,
-    onConfirmCode: () -> Unit
-) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("✦", color = Purple, fontSize = 30.sp)
-            Spacer(Modifier.width(10.dp))
-            Column {
-                Text("LIMAN CODE", color = Color.White, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text("SEU ESPAÇO DE CRIAÇÃO COM IA", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-        AsyncImage(model = LIMAN_HERO_IMAGE, contentDescription = "Ambiente tecnológico Liman Code",
-            modifier = Modifier.fillMaxWidth().height(190.dp), contentScale = ContentScale.Crop)
-        Spacer(Modifier.height(18.dp))
-        Text("Bem-vindo ao Liman Code", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Text("Transforme suas ideias em projetos com a ajuda da inteligência artificial.",
-            color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(20.dp))
-        FeatureWelcomeCard("Criar projetos", "Descreva o que deseja desenvolver e receba ajuda para começar.", LIMAN_PROJECT_IMAGE)
-        Spacer(Modifier.height(10.dp))
-        FeatureWelcomeCard("Equipe de IA", "Designer, Pesquisador e Programador: funções diferentes em evolução.", LIMAN_TEAM_IMAGE)
-        Spacer(Modifier.height(10.dp))
-        FeatureWelcomeCard("Revisar e organizar", "Analise código, acompanhe melhorias e consulte seu histórico na conta.")
-        Spacer(Modifier.height(24.dp))
-        Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp)) {
-                Text("Fazer login", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text("Digite seu e-mail. Enviaremos um código de seis dígitos.", color = Muted, fontSize = 12.sp)
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(value = email, onValueChange = onEmailChange, modifier = Modifier.fillMaxWidth(),
-                    enabled = !loading, singleLine = true, label = { Text("Seu e-mail") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), colors = fieldColors())
-                if (step == 0) {
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = onSendCode, enabled = !loading, modifier = Modifier.fillMaxWidth().height(50.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF713BD1))) {
-                        Text(if (loading) "Aguarde..." else "Enviar código de acesso")
-                    }
-                } else {
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = code, onValueChange = onCodeChange, modifier = Modifier.fillMaxWidth(),
-                        enabled = !loading, singleLine = true, label = { Text("Código de 6 dígitos") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), colors = fieldColors())
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = onConfirmCode, enabled = !loading, modifier = Modifier.fillMaxWidth().height(50.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF713BD1))) {
-                        Text(if (loading) "Confirmando..." else "Confirmar e entrar")
-                    }
-                }
-                if (error.isNotBlank()) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(error, color = if (error.contains("Não foi possível")) Color(0xFFFFB4AB) else Muted, fontSize = 11.sp)
-                }
-                Spacer(Modifier.height(6.dp))
-                Text("O código expira em 15 minutos e só pode ser usado uma vez.", color = Muted, fontSize = 10.sp)
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-        Text("Liman Code • Windows e Android", color = Muted, fontSize = 10.sp)
-    }
-}
-
-@Composable
-private fun FeatureWelcomeCard(title: String, description: String, image: String? = null) {
-    Surface(color = Panel, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (image != null) {
-                AsyncImage(model = image, contentDescription = title,
-                    modifier = Modifier.size(width = 104.dp, height = 76.dp), contentScale = ContentScale.Crop)
-            } else {
-                Box(Modifier.size(104.dp, 76.dp).background(Color(0xFF34204C), RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center) { Text("⌘", color = Purple, fontSize = 32.sp) }
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Text(description, color = Muted, fontSize = 11.sp)
             }
         }
     }
@@ -583,40 +348,6 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedLabelColor = Purple, unfocusedLabelColor = Muted,
     cursorColor = Purple
 )
-
-
-private data class AppwriteHttpResult(val status: Int, val body: String, val cookie: String)
-
-private fun appwriteRequest(method: String, path: String, payload: JSONObject? = null, cookie: String? = null): AppwriteHttpResult {
-    val connection = (URL(APPWRITE_ENDPOINT + path).openConnection() as HttpURLConnection).apply {
-        requestMethod = method
-        connectTimeout = 15000
-        readTimeout = 20000
-        setRequestProperty("X-Appwrite-Project", APPWRITE_PROJECT_ID)
-        setRequestProperty("X-Appwrite-Platform", APPWRITE_PLATFORM)
-        setRequestProperty("Content-Type", "application/json")
-        if (!cookie.isNullOrBlank()) setRequestProperty("Cookie", cookie)
-        if (payload != null) doOutput = true
-    }
-    try {
-        if (payload != null) connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
-        val status = connection.responseCode
-        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-        val body = stream?.bufferedReader()?.use { it.readText() } ?: ""
-        val setCookie = connection.headerFields.entries
-            .firstOrNull { it.key?.equals("Set-Cookie", ignoreCase = true) == true }
-            ?.value.orEmpty().map { it.substringBefore(';') }.filter { it.contains('=') }.joinToString("; ")
-        return AppwriteHttpResult(status, body, setCookie)
-    } finally { connection.disconnect() }
-}
-
-private fun appwriteMessage(body: String): String {
-    return try {
-        JSONObject(body).optString("message").ifBlank { "O serviço de login não respondeu corretamente." }
-    } catch (_: Exception) {
-        body.take(180).ifBlank { "Falha de comunicação com o serviço de login." }
-    }
-}
 
 private fun loadHistory(prefs: android.content.SharedPreferences): List<String> {
     return try {
