@@ -305,14 +305,24 @@ window.requestLogin = async function(){
     const token=await account.createEmailToken({userId:ID.unique(),email});
     pendingUserId=token.userId;
         $("codeArea").classList.remove("hidden");
-    $("loginEmail").disabled=true;$("sendCodeBtn").classList.add("hidden");
-    showError("Código solicitado. Confira sua caixa de entrada e o spam. Antes de digitar, compare a frase de segurança.");
+    $("sendCodeBtn").classList.add("hidden");
+    showError("Código solicitado. Confira sua caixa de entrada e o spam.");
     $("loginOtp").focus();
   }catch(error){
     showError("Não foi possível enviar o código: "+(error.message||"erro desconhecido")+(error.code?" • HTTP "+error.code:"")+(error.type?" • "+error.type:"")+". Tente novamente mais tarde.");
     $("sendCodeBtn").disabled=false;
   }
 };
+$("loginEmail").addEventListener("input",()=>{
+  if(pendingUserId){
+    pendingUserId="";
+    $("loginOtp").value="";
+    $("codeArea").classList.add("hidden");
+    $("sendCodeBtn").classList.remove("hidden");
+    $("sendCodeBtn").disabled=false;
+    showError("E-mail alterado. Solicite um novo código.");
+  }
+});
 window.verifyLogin = async function(){
   const code=$("loginOtp").value.trim();
   if(!pendingUserId){showError("Solicite um código primeiro.");return}
