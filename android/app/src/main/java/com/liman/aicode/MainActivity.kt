@@ -92,6 +92,105 @@ private fun LimanApp() {
     var showDeepKey by remember { mutableStateOf(false) }
     var speechPurpose by remember { mutableStateOf("text") }
     var voiceReplyEnabled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (authCookie.isBlank()) {
+            authChecking = false
+        } else {
+            val response = withContext(Dispatchers.IO) { appwriteRequest("GET", "/account", cookie = authCookie) }
+            if (response.status in 200..299) {
+                val user = JSONObject(response.body)
+                accountEmail = user.optString("email")
+                authenticated = true
+            } else {
+                prefs.edit().remove("appwrite_cookie").apply()
+                authCookie = ""
+            }
+            authChecking = false
+        }
+    }
+
+    fun sendLoginCode() {
+        val email = authEmail.trim()
+        if (!email.matches(Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))) {
+            authError = "Digite um endereço de e-mail válido."
+            return
+        }
+        authBusy = true
+        authError = "Enviando o código para seu e-mail..."
+        thread {
+            val response = try {
+                appwriteRequest("POST", "/account/tokens/email",
+                    JSONObject().put("userId", UUID.randomUUID().toString()).put("email", email))
+            } catch (e: Exception) {
+                AppwriteHttpResult(0, e.message ?: "Falha de conexão", "")
+            }
+            (context as? ComponentActivity)?.runOnUiThread {
+                if (response.status in 200..299) {
+                    val token = JSONObject(response.body)
+                    pendingUserId = token.optString("userId", token.optString("$" + "id"))
+                    authStep = if (pendingUserId.isNotBlank()) 1 else 0
+                    authError = if (pendingUserId.isNotBlank()) "Código enviado. Confira sua caixa de entrada e o spam."
+                        else "O serviço não retornou o identificador do código. Tente novamente."
+                } else {
+                    authError = "Não foi possível enviar o código: " + appwriteMessage(response.body) + " (HTTP " + response.status + ")."
+                }
+                authBusy = false
+            }
+        }
+    }
+
+    fun confirmLoginCode() {
+        val codeValue = authCode.trim()
+        if (pendingUserId.isBlank()) { authError = "Digite seu e-mail e solicite o código primeiro."; return }
+        if (!codeValue.matches(Regex("^\\d{6}$"))) { authError = "Digite os seis números recebidos por e-mail."; return }
+        authBusy = true
+        authError = "Confirmando seu acesso..."
+        thread {
+            val session = try {
+                appwriteRequest("POST", "/account/sessions/token",
+                    JSONObject().put("userId", pendingUserId).put("secret", codeValue))
+            } catch (e: Exception) {
+                AppwriteHttpResult(0, e.message ?: "Falha de conexão", "")
+            }
+            val cookie = session.cookie
+            val userResponse = if (session.status in 200..299 && cookie.isNotBlank()) {
+                try { appwriteRequest("GET", "/account", cookie = cookie) }
+                catch (e: Exception) { AppwriteHttpResult(0, e.message ?: "Falha ao consultar a conta", "") }
+            } else session
+            (context as? ComponentActivity)?.runOnUiThread {
+                if (session.status in 200..299 && cookie.isNotBlank() && userResponse.status in 200..299) {
+                    val user = JSONObject(userResponse.body)
+                    authCookie = cookie
+                    accountEmail = user.optString("email", authEmail.trim())
+                    prefs.edit().putString("appwrite_cookie", cookie).apply()
+                    authenticated = true
+                    authError = ""
+                    authCode = ""
+                    pendingUserId = ""
+                    authStep = 0
+                } else {
+                    authError = "Não foi possível confirmar o código: " + appwriteMessage(userResponse.body) + " (HTTP " + userResponse.status + "). Confira os seis dígitos e tente novamente."
+                }
+                authBusy = false
+            }
+        }
+    }
+
+    fun logout() {
+        if (authCookie.isNotBlank()) thread {
+            try { appwriteRequest("DELETE", "/account/sessions/current", cookie = authCookie) } catch (_: Exception) {}
+        }
+        prefs.edit().remove("appwrite_cookie").apply()
+        authCookie = ""
+        authenticated = false
+        accountEmail = ""
+        authEmail = ""
+        authCode = ""
+        authStep = 0
+        pendingUserId = ""
+        page = "Início"
+    }
+
     val speechEngine = remember { TextToSpeech(context, null) }
     DisposableEffect(speechEngine) {
         speechEngine.language = Locale("pt", "BR")
