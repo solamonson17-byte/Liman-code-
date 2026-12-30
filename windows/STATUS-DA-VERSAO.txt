@@ -1,24 +1,35 @@
-LIMAN CODE DESKTOP — ESTADO DO PROJETO
+LIMAN CODE — ESTADO DO PROJETO
 
-Já implementado no código:
-- Interface desktop em janela própria (pywebview).
-- Login Appwrite por código de e-mail.
-- Modo convidado, sem histórico salvo.
-- Biblioteca de conversas para contas autenticadas (precisa de teste real no Appwrite).
-- Chat local com Qwen2.5-Coder 1.5B e DeepSeek-Coder 1.3B pelo Ollama.
-- Indicador de conexão do Ollama.
-- Painel administrativo visual, bloqueado por padrão.
-- Função de verificação de proprietário preparada em functions/owner-check.
+Base encontrada no repositório:
+- Aplicativo Windows com interface Python/Tkinter e interface HTML.
+- Projeto Android nativo em Kotlin/Jetpack Compose.
+- Fluxos de login por e-mail/Appwrite e modo convidado existentes em partes do projeto.
+- Histórico/Biblioteca e chamadas a modelos locais ou serviços compatíveis existentes em partes do projeto.
 
-Ainda depende de configuração/teste:
-- Entrega do código de login por e-mail no Appwrite.
-- Publicar a função owner-check e definir OWNER_USER_ID como variável secreta.
-- Ligar a função ao aplicativo para liberar o painel Admin.
-- Validar salvamento e abertura da Biblioteca.
-- Astra 7.1, plugins, pagamentos, planos e créditos reais.
-- Gerar e testar o EXE/ZIP em um Windows real.
+Primeira etapa de definição:
+- README atualizado para descrever a visão atual do Liman Code.
+- Especificação inicial da mente do Liman Coach 2.6 Mini criada em docs/LIMAN-COACH-2.6-MINI.md.
+- Plano da aba profissional para Windows e Android criado em docs/INTERFACE-PROFISSIONAL.md.
+- Checklist de preparação legal criado em docs/REVISAO-LEGAL.md.
 
-IMPORTANTE:
-- O painel Admin permanece bloqueado até existir verificação no servidor.
-- Não coloque API keys, senhas ou códigos de e-mail no HTML ou no GitHub.
-- O ZIP portátil só pode ser gerado depois que GERAR-EXE.bat criar dist/LimanCode.exe.
+Ainda NÃO implementado ou comprovado:
+- Pesos próprios treinados da família Liman Coach.
+- Integração do prompt de comportamento do 2.6 Mini no motor de chat em todas as plataformas.
+- Geração de imagens conectada.
+- Limax com controle real do computador.
+- Aba profissional nas interfaces Android e Windows.
+- Escritório 3D da Equipe.
+- Pagamentos e créditos reais.
+- Testes completos em dispositivos Android e Windows.
+- Termos de Uso e Política de Privacidade finais, revisados para a operação real.
+
+Segurança:
+- Não publicar chaves, senhas ou tokens no código.
+- Não ativar cobranças antes da revisão jurídica, configuração do fornecedor de pagamentos e testes de compra/cancelamento/reembolso.
+- Não declarar um recurso pronto sem teste real.
+
+Próxima etapa técnica recomendada:
+1. Integrar a especificação do Liman Coach 2.6 Mini ao fluxo de conversa.
+2. Implementar a opção Aba profissional nas Configurações Android e Windows.
+3. Construir o editor/terminal profissional com permissões.
+4. Configurar compilação e testes de APK e instalador Windows.
