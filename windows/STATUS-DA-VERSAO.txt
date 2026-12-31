@@ -1,35 +1,44 @@
 LIMAN CODE — ESTADO DO PROJETO
+Atualização de documentação: 31/12/2026
 
-Base encontrada no repositório:
-- Aplicativo Windows com interface Python/Tkinter e interface HTML.
+VISÃO
+O Liman Code está em desenvolvimento. A documentação descreve objetivos e planos; não confirma que os recursos estejam prontos.
+
+BASES IDENTIFICADAS NO REPOSITÓRIO
+- Base Windows com Python/Tkinter e interface HTML.
 - Projeto Android nativo em Kotlin/Jetpack Compose.
-- Fluxos de login por e-mail/Appwrite e modo convidado existentes em partes do projeto.
-- Histórico/Biblioteca e chamadas a modelos locais ou serviços compatíveis existentes em partes do projeto.
+- Componentes de login, histórico e integrações de etapas anteriores.
+- Integrações antigas precisam ser auditadas; atualizar documentos não as remove do código.
 
-Primeira etapa de definição:
-- README atualizado para descrever a visão atual do Liman Code.
-- Especificação inicial da mente do Liman Coach 2.6 Mini criada em docs/LIMAN-COACH-2.6-MINI.md.
-- Plano da aba profissional para Windows e Android criado em docs/INTERFACE-PROFISSIONAL.md.
-- Checklist de preparação legal criado em docs/REVISAO-LEGAL.md.
+PRIORIDADE DE DESENVOLVIMENTO
+1. Auditar e estabilizar a base Windows.
+2. Corrigir os fluxos essenciais e produzir uma versão de teste Windows verificável.
+3. Pesquisar o protótipo próprio Liman Coach em projeto separado, sem prometer desempenho ou data.
+4. Manter a expansão Android pausada temporariamente; não está cancelada.
+5. Avaliar Limax, pagamentos, créditos, Equipe 3D e recursos avançados em etapas futuras.
 
-Ainda NÃO implementado ou comprovado:
+AINDA NÃO IMPLEMENTADO OU NÃO COMPROVADO
 - Pesos próprios treinados da família Liman Coach.
-- Integração do prompt de comportamento do 2.6 Mini no motor de chat em todas as plataformas.
-- Geração de imagens conectada.
+- Servidor próprio de inferência em produção.
+- Integração completa do modelo próprio nos aplicativos.
 - Limax com controle real do computador.
-- Aba profissional nas interfaces Android e Windows.
-- Escritório 3D da Equipe.
-- Pagamentos e créditos reais.
-- Testes completos em dispositivos Android e Windows.
+- Aba profissional concluída e testada.
+- Escritório 3D com agentes funcionais.
+- Pagamentos, créditos e códigos reais.
+- Funcionamento completo e estável de todos os fluxos de login, conversa e histórico.
+- Testes completos em computadores e dispositivos reais.
 - Termos de Uso e Política de Privacidade finais, revisados para a operação real.
 
-Segurança:
-- Não publicar chaves, senhas ou tokens no código.
-- Não ativar cobranças antes da revisão jurídica, configuração do fornecedor de pagamentos e testes de compra/cancelamento/reembolso.
-- Não declarar um recurso pronto sem teste real.
+PREVISÃO
+30 de abril de 2027 é uma previsão provisória de planejamento, não uma garantia. A data deverá ser revista conforme progresso, testes, estabilidade, segurança e recursos disponíveis.
 
-Próxima etapa técnica recomendada:
-1. Integrar a especificação do Liman Coach 2.6 Mini ao fluxo de conversa.
-2. Implementar a opção Aba profissional nas Configurações Android e Windows.
-3. Construir o editor/terminal profissional com permissões.
-4. Configurar compilação e testes de APK e instalador Windows.
+SEGURANÇA E TRANSPARÊNCIA
+- Não publicar chaves, senhas ou tokens no código.
+- Não ativar cobranças antes da revisão jurídica, configuração do fornecedor e testes de compra, cancelamento e reembolso.
+- Não apresentar modelo de terceiros como Liman Coach próprio.
+- Não declarar um recurso pronto sem teste real.
+- Não fazer fallback externo silencioso para o modelo próprio.
+- Exigir confirmação antes de ações sensíveis.
+
+PRÓXIMA ETAPA RECOMENDADA
+Fazer inventário da base Windows, reproduzir os erros conhecidos, corrigir os fluxos essenciais e documentar resultados de compilação e testes antes de ampliar o escopo.
