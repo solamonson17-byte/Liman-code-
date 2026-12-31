@@ -1,33 +1,45 @@
-# Liman Code — Android
+# Liman Code — Android v1 profissional
 
-## Estado atual
+## O que foi preparado nesta versão
 
-O repositório contém uma base Android nativa em Kotlin/Jetpack Compose, desenvolvida em uma etapa anterior. A evolução do Android está **temporariamente pausada** enquanto a prioridade do projeto é auditar e estabilizar a versão Windows. Pausada não significa cancelada.
+A base Android foi reorganizada em Kotlin/Jetpack Compose para apresentar uma primeira interface móvel unificada:
 
-A existência desta base não garante que os fluxos, integrações ou recursos estejam funcionando atualmente. Antes de retomar a distribuição, será necessário revisar dependências, serviços, permissões, segurança e compatibilidade.
+- Início;
+- Conversar com a IA e seleção/estado dos modelos Liman Coach;
+- Equipe, com escritório ilustrativo e funções planejadas;
+- Pagamentos, com planos em prévia e botões bloqueados;
+- Códigos, com campo somente leitura e geração bloqueada;
+- Biblioteca;
+- Perfil, configurações, saída da demonstração, Termos de responsabilidade e Política de Privacidade.
 
-## Integrações anteriores
+A interface não deve ser confundida com uma versão pronta para lançamento. Ela é uma primeira versão visual e estrutural, ainda dependente de serviços e testes.
 
-Partes da versão Android foram preparadas para conversar com serviços compatíveis com a API de chat OpenAI. Essas configurações pertencem a uma etapa anterior e não representam o modelo próprio Liman Coach.
+## Transparência sobre os recursos
 
-O objetivo de longo prazo do Liman Coach é ter pesos próprios treinados pelo projeto. Esse modelo ainda não foi treinado nem integrado. Não inserir chaves secretas no aplicativo, em arquivos versionados ou em capturas de tela.
+- **Liman Coach:** nenhum modelo próprio foi comprovado como treinado ou integrado. O Mini e os demais modelos aparecem indisponíveis até que existam pesos próprios, avaliação documentada e servidor de inferência.
+- **Login por e-mail:** o fluxo real de envio e validação de código ainda não está conectado. O código deverá ser emitido e validado no servidor, com expiração de 15 minutos; o aplicativo não gera códigos locais.
+- **Pagamentos e créditos:** não há cobrança ativa. Os valores exibidos são uma prévia e precisam de confirmação comercial e jurídica.
+- **Códigos:** a interface prevê códigos aleatórios de 10 caracteres, gerados e validados pelo servidor. Geração, cálculo de créditos e resgate ainda não estão conectados.
+- **Equipe:** o escritório é uma representação ilustrativa; os agentes não estão ativos.
+- **Biblioteca:** sincronização e armazenamento em conta ainda dependem do backend. O modo de demonstração não salva histórico na nuvem.
+- **Termos e privacidade:** o conteúdo no aplicativo é preliminar, não uma versão jurídica final.
 
-## Compilação de APK
+## Segurança e arquitetura
 
-O repositório pode conter um workflow de compilação Android. Um APK só deve ser considerado disponível quando uma execução atual do workflow terminar com sucesso e o artefato for verificado. Um APK de depuração serve para testes e não equivale a uma versão pronta para publicação na Play Store.
+Não colocar chaves secretas no aplicativo Android. Autenticação, pagamentos, saldo, emissão/validação de códigos e acesso ao modelo deverão ser controlados por serviços de backend. O aplicativo não deve confiar em valores de créditos ou códigos enviados pelo próprio cliente.
 
-Quando o desenvolvimento Android for retomado:
-1. revisar o código e as dependências;
-2. confirmar quais serviços e telas ainda funcionam;
-3. compilar o APK;
-4. testar em dispositivos Android reais;
-5. documentar limitações e corrigir falhas antes de distribuir.
+## Compilação
 
-## Observações
+O workflow android-apk.yml compila um APK de depuração quando há alterações na pasta android/. Um APK só poderá ser distribuído para teste depois que a execução atual do workflow terminar com sucesso e o artefato for conferido. A compilação, por si só, não comprova que os fluxos remotos funcionem.
 
-- Esta base não deve ser anunciada como versão final.
-- Não há serviço online de IA, uso ilimitado ou modelo próprio incluído apenas por existir uma tela de chat.
-- Não compartilhar chaves de API nem inserir dados pessoais em prompts de teste.
-- A prioridade atual é a revisão e estabilização do Windows.
+## Próximas etapas técnicas
+
+1. Compilar e corrigir eventuais erros da interface.
+2. Configurar um backend de autenticação por e-mail e validar expiração, tentativas e reenvio.
+3. Definir e implementar armazenamento seguro da conta e biblioteca.
+4. Treinar e avaliar o primeiro modelo próprio fora do aplicativo e criar o servidor de inferência.
+5. Implementar pagamentos somente após regras comerciais aprovadas e revisão jurídica.
+6. Implementar emissão e resgate de códigos no servidor, com controles contra repetição e fraude.
+7. Testar em aparelhos Android reais e revisar acessibilidade, privacidade e segurança.
 
 Criador: **Solano Machado Monson**.
