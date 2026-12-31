@@ -1,68 +1,42 @@
-# Plano técnico — Liman Coach próprio
+# Plano técnico — pesquisa do Liman Coach próprio
 
-## Objetivo confirmado
+## Objetivo de longo prazo
 
-O objetivo do projeto é desenvolver uma família de modelos de IA **próprios do Liman Code**, sem depender de DeepSeek, Qwen, Gemini, Claude ou APIs de outros modelos para gerar as respostas do Liman Coach.
+O objetivo é pesquisar e, se for tecnicamente viável, desenvolver modelos próprios do Liman Code, com pesos inicializados aleatoriamente e treinados pelo projeto. O plano não significa que o treinamento já começou ou que uma família completa será entregue.
 
-O DeepSeek e o Qwen podem continuar existindo como projetos/serviços separados para comparação, testes ou uso independente, mas não serão o cérebro do Liman Coach próprio. A interface não deve renomear um modelo de terceiros e apresentá-lo como tecnologia própria.
+Modelos de terceiros podem existir em experiências separadas para comparação ou testes, mas não devem ser renomeados nem apresentados como o Liman Coach próprio.
 
-## O que significa "modelo próprio"
+## O que significa modelo próprio
 
-Para cumprir esse objetivo, o Liman Coach precisa ter seus próprios pesos treinados, seu próprio pipeline de treinamento e uma forma de execução controlada pelo projeto. Apenas criar um prompt, uma personalidade, uma interface ou nomes de versões não cria um modelo de IA próprio.
+Um modelo próprio exige pesos produzidos por treinamento do projeto, pipeline documentado e uma forma controlada de execução. Um prompt, uma personalidade, uma interface ou um nome não criam por si só um modelo próprio.
 
-A primeira versão deve ser um modelo pequeno experimental, treinado a partir de inicialização aleatória (do zero), e não um modelo externo renomeado ou apenas ajustado. O treinamento do zero exige dados licenciados/permitidos, GPUs adequadas, avaliação e infraestrutura. O celular pode ser usado para planejar, escrever código e acompanhar testes, mas não é uma plataforma realista para treinar um modelo conversacional competitivo.
+A primeira experiência possível seria um modelo pequeno, treinado do zero. É esperado que tenha capacidade limitada no início. Treinar um modelo competitivo exige dados com origem e licença verificadas, computação adequada, pesquisa, avaliações, infraestrutura, tempo e investimento. Um celular pode ajudar no planejamento e na escrita de código, mas não é uma plataforma realista para treinar um modelo conversacional competitivo.
 
-## Arquitetura inicial proposta
+## Nomes em avaliação
 
-1. **Tokenizer próprio do projeto:** especificar e treinar/gerar o vocabulário e o mapeamento de texto para tokens.
-2. **Modelo causal Transformer pequeno:** implementar uma arquitetura inicial simples, documentada e reproduzível.
-3. **Inicialização aleatória:** criar pesos novos, sem carregar pesos DeepSeek, Qwen ou de outro modelo.
-4. **Pré-treinamento:** treinar com um conjunto de dados amplo, de origem documentada e com licenças verificadas.
-5. **Ajuste conversacional:** preparar exemplos de instruções, diálogos e tarefas de programação que possam ser usados legalmente.
-6. **Avaliação:** medir qualidade em português, conversa, raciocínio básico, programação, segurança, alucinações e consistência.
-7. **Inferência própria:** servir o modelo em infraestrutura controlada pelo projeto, com limites de uso e monitoramento.
-8. **Integração no app:** conectar Liman Code ao endpoint do Liman Coach. O app deve informar claramente quando o modelo próprio estiver indisponível, em vez de trocar silenciosamente para um modelo externo.
+Liman Coach 2.6 Mini, 3.2, 6.3 e 142.45 são nomes de produto considerados no planejamento. Não representam modelos existentes, tamanhos técnicos, desempenho medido ou compromissos de lançamento. Ainda não está confirmado se todas essas versões serão desenvolvidas.
 
-## Etapas realistas
+Uma versão só poderá ser anunciada como modelo existente depois de possuir pesos próprios, registros de treinamento, avaliação documentada e integração funcional.
 
-### Etapa 0 — documentação e auditoria
-- Mapear todas as chamadas atuais para Ollama, DeepSeek, Qwen, OpenRouter e outros provedores.
-- Identificar cada ponto da aplicação que envia prompts para um serviço externo/local.
-- Separar a camada de interface da camada de inferência.
-- Não remover integrações antes de mapear dependências e preservar a possibilidade de testes separados.
+## Etapas de pesquisa propostas
 
-### Etapa 1 — protótipo de pesquisa
-- Criar um repositório/pasta de treinamento separado do aplicativo.
-- Implementar tokenizer, arquitetura pequena, inicialização aleatória, salvamento e carregamento de pesos.
-- Criar um conjunto de dados pequeno e permitido para validar o pipeline.
-- Treinar um modelo experimental e registrar hardware, tempo, parâmetros, dados e resultados.
-- Não anunciar esse protótipo como assistente avançado: inicialmente ele pode produzir texto fraco ou incoerente.
+1. **Auditoria:** mapear chamadas e dependências das integrações antigas, separando interface, inferência e serviços.
+2. **Protótipo:** em um projeto separado, implementar tokenizer, Transformer causal pequeno, inicialização aleatória, salvamento de pesos e testes.
+3. **Dados:** documentar origem, permissões, licenças, filtros e versões dos conjuntos usados.
+4. **Treinamento:** validar o pipeline em pequena escala e registrar hardware, parâmetros, tempo e resultados.
+5. **Avaliação:** medir português, conversa, instruções, programação, segurança, consistência e alucinações.
+6. **Evolução:** ampliar capacidade somente se houver resultados, recursos e infraestrutura para justificar a etapa.
+7. **Produto:** hospedar e integrar o modelo apenas depois de testes de privacidade, segurança, carga, latência e custo.
 
-### Etapa 2 — melhorar o modelo
-- Ampliar dados legalmente utilizáveis e capacidade computacional.
-- Fazer pré-treinamento e ajuste supervisionado.
-- Avaliar segurança, qualidade e custo por resposta.
-- Repetir ciclos de treinamento e testes.
+## Transparência obrigatória
 
-### Etapa 3 — produto
-- Hospedar o modelo em servidor com GPU compatível.
-- Criar API própria com autenticação, limites, observabilidade e proteção de dados.
-- Integrar Android e Windows.
-- Testar falhas, carga, privacidade, segurança e custos antes de disponibilizar aos usuários.
+- Não chamar um modelo externo renomeado de modelo próprio.
+- Não afirmar que houve treinamento do zero sem registros e pesos produzidos.
+- Não anunciar capacidades de imagem, vídeo, áudio, programação ou ferramentas sem integração real e testes.
+- Não usar fallback externo silencioso.
+- Verificar licenças e direitos dos dados antes do treinamento e da distribuição.
+- Manter chaves e credenciais fora do aplicativo e do repositório.
 
-## Famílias e nomes planejados
+## Limitações
 
-Os nomes Liman Coach 2.6 Mini, 3.2, 6.3 e 142.45 continuam sendo nomes de produto planejados. Não representam tamanhos técnicos, desempenho medido, modelos já treinados ou versões disponíveis. Cada versão só poderá ser marcada como existente depois de ter pesos próprios, pipeline reproduzível, avaliação documentada e integração funcional.
-
-## Regras obrigatórias de transparência
-
-- Nunca chamar um modelo externo renomeado de modelo próprio.
-- Nunca afirmar que houve treinamento do zero sem registros do treinamento e pesos produzidos.
-- Nunca anunciar geração de imagens, vídeo, execução de código ou ferramentas que não estejam realmente integradas.
-- Não usar fallback externo silencioso. Qualquer provedor externo usado em teste deve estar claramente identificado e separado.
-- Verificar licenças e direitos dos dados antes de treinar ou distribuir pesos.
-- Manter chaves e credenciais apenas no servidor/gerenciador de segredos, nunca no aplicativo ou no Git.
-
-## Limitações e expectativa
-
-Um modelo pequeno treinado do zero é um experimento válido e realmente próprio, mas não será automaticamente tão capaz quanto ChatGPT, Claude, DeepSeek ou Qwen. Alcançar qualidade competitiva exige escala de dados, computação, pesquisa, avaliações e investimento. O projeto deve avançar por etapas, sem promessas de desempenho antes dos testes.
+Um modelo pequeno treinado do zero é uma experiência legítima, mas não terá automaticamente a capacidade de sistemas grandes. O resultado, o ritmo e até a viabilidade das versões planejadas permanecem incertos. O projeto deve publicar limitações e resultados reais, sem prometer desempenho antecipadamente.
