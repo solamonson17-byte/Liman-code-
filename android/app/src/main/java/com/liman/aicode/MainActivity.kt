@@ -142,7 +142,8 @@ private fun LoginPreview(email: String, onEmail: (String) -> Unit, onDemo: () ->
                 OutlinedTextField(
                     value = email, onValueChange = onEmail, modifier = Modifier.fillMaxWidth(),
                     label = { Text("Seu e-mail") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None, autoCorrect = false),
+                    placeholder = { Text("exemplo@email.com") },
                     colors = inputColors()
                 )
                 Spacer(Modifier.height(12.dp))
@@ -203,23 +204,123 @@ private fun HomeScreen(onOpen: (String) -> Unit) {
 
 @Composable
 private fun ChatScreen() {
-    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val models = listOf(
+        "Liman Coach 2.6 Mini",
+        "Liman Coach 3.2",
+        "Liman Coach 6.3",
+        "Liman Coach 142.45"
+    )
+    var selectedModel by remember { mutableStateOf(models.first()) }
+    var modelMenu by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var previewNotice by remember { mutableStateOf("") }
+    val sentMessages = remember { mutableStateListOf<String>() }
+
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
         Text("Conversar com a IA", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text("Família Liman Coach", color = Muted, fontSize = 12.sp)
-        ModelStatusCard("Liman Coach 2.6 Mini", "Primeiro modelo próprio", "Indisponível — treinamento e avaliação ainda não comprovados", true)
-        ModelStatusCard("Liman Coach 3.2", "Modelo intermediário planejado", "Indisponível", false)
-        ModelStatusCard("Liman Coach 6.3", "Modelo avançado planejado", "Indisponível", false)
-        ModelStatusCard("Liman Coach 142.45", "Modelo futuro planejado", "Indisponível", false)
-        Spacer(Modifier.weight(1f))
-        Surface(color = Panel, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(15.dp)) {
-                Text("A conversa será ativada quando houver um modelo próprio treinado, avaliado e conectado ao servidor.", color = Muted, fontSize = 12.sp)
-                Text("REGRAS PLANEJADAS DO LIMAN COACH", color = Purple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("Responder com clareza; admitir quando não souber; não inventar pesquisas ou ações; não acessar internet ou arquivos por conta própria; respeitar limites de segurança; pedir autorização antes de ações sensíveis. Essas regras ainda precisam ser integradas e avaliadas no modelo.", color = Muted, fontSize = 10.sp)
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = "", onValueChange = {}, enabled = false, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Converse com o Liman Coach…") }, colors = inputColors())
-                Spacer(Modifier.height(8.dp))
-                Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Enviar") }
+        Text("Um espaço de conversa profissional do Liman Code", color = Muted, fontSize = 12.sp)
+
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Surface(color = Panel, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(13.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("MODELO SELECIONADO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Spacer(Modifier.height(5.dp))
+                    Box {
+                        OutlinedButton(onClick = { modelMenu = true }) {
+                            Text("$selectedModel  ▾", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                        DropdownMenu(
+                            expanded = modelMenu,
+                            onDismissRequest = { modelMenu = false },
+                            modifier = Modifier.background(Card)
+                        ) {
+                            models.forEach { model ->
+                                DropdownMenuItem(
+                                    text = { Text(model, color = Color.White) },
+                                    onClick = { selectedModel = model; modelMenu = false }
+                                )
+                            }
+                        }
+                    }
+                    Text("Em desenvolvimento • nenhum modelo está conectado ainda", color = Color(0xFFFFD28A), fontSize = 10.sp)
+                }
+            }
+        }
+
+        Surface(
+            color = Color(0xFF08080D),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().border(1.dp, Border, RoundedCornerShape(16.dp))
+        ) {
+            if (sentMessages.isEmpty()) {
+                Column(
+                    Modifier.fillMaxSize().padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text("✦", color = Purple, fontSize = 38.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Como posso ajudar?", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("Escolha um modelo acima e escreva sua mensagem abaixo.", color = Muted, fontSize = 12.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("A conversa está em modo de teste. Ainda não existe resposta de IA conectada.", color = Muted, fontSize = 10.sp)
+                }
+            } else {
+                LazyColumn(
+                    Modifier.fillMaxSize().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(sentMessages) { sent ->
+                        Surface(color = Card, shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("VOCÊ", color = Purple, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(sent, color = Color.White, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                    item {
+                        Surface(color = Panel, shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("LIMAN CODE • MODO DE TESTE", color = Color(0xFFFFD28A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text("Sua mensagem aparece aqui para testar a interface, mas ainda não foi enviada a um modelo. O Liman Coach não está conectado.", color = Muted, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (previewNotice.isNotBlank()) {
+            Text(previewNotice, color = Color(0xFFFFD28A), fontSize = 10.sp)
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = message,
+                onValueChange = { message = it; previewNotice = "" },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("Escreva sua mensagem…", color = Muted) },
+                maxLines = 4,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                colors = inputColors()
+            )
+            Button(
+                onClick = {
+                    val clean = message.trim()
+                    if (clean.isNotEmpty()) {
+                        sentMessages.add(clean)
+                        message = ""
+                        previewNotice = "Mensagem adicionada à prévia. Nenhuma IA respondeu ou recebeu o conteúdo."
+                    }
+                },
+                enabled = message.isNotBlank(),
+                modifier = Modifier.height(54.dp),
+                contentPadding = PaddingValues(horizontal = 15.dp)
+            ) {
+                Text("Enviar")
             }
         }
     }
