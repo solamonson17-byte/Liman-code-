@@ -1,36 +1,33 @@
-# Liman AI Code — Android
+# Liman Code — Android
 
-Aplicativo Android beta, separado da versão Windows.
+## Estado atual
 
-## Recursos implementados
-- Menu principal preto e roxo.
-- Tela **Criar projeto**, que envia uma descrição para o modelo principal configurado.
-- Tela **Revisar código**, que envia o código para o modelo revisor configurado.
-- Histórico local das respostas (até 30 entradas).
-- Configurações de endereço HTTPS, nome do modelo e chave opcional para cada serviço.
-- Tela de atualizações com acesso à página Releases do GitHub.
+O repositório contém uma base Android nativa em Kotlin/Jetpack Compose, desenvolvida em uma etapa anterior. A evolução do Android está **temporariamente pausada** enquanto a prioridade do projeto é auditar e estabilizar a versão Windows. Pausada não significa cancelada.
 
-## Como conectar as IAs
-O app Android precisa de um serviço online compatível com a API de chat OpenAI (`/v1/chat/completions`). Configure os endereços e nomes dos modelos em **Configurações**. A chave de acesso, quando necessária, fica apenas na memória durante a sessão e precisa ser digitada novamente quando o app for fechado.
+A existência desta base não garante que os fluxos, integrações ou recursos estejam funcionando atualmente. Antes de retomar a distribuição, será necessário revisar dependências, serviços, permissões, segurança e compatibilidade.
 
-A versão Windows usa Ollama no próprio computador. O Android não consegue usar esse Ollama quando o computador está desligado. Os sites gratuitos de ChatGPT, Gemini e Claude não fornecem automaticamente uma API gratuita para este app. Não há serviço de IA online incluído ou uso ilimitado garantido.
+## Integrações anteriores
 
-## Gerar o APK pelo GitHub
-O workflow `.github/workflows/android-apk.yml` compila automaticamente um APK de depuração quando há alterações na pasta Android ou quando iniciado manualmente.
+Partes da versão Android foram preparadas para conversar com serviços compatíveis com a API de chat OpenAI. Essas configurações pertencem a uma etapa anterior e não representam o modelo próprio Liman Coach.
 
-1. Abra a aba **Actions** deste repositório.
-2. Selecione **Build Android APK**.
-3. Aguarde o processo terminar com sucesso.
-4. Abra a execução concluída e procure **Artifacts**.
-5. Baixe `Liman-AI-Code-Android-debug` e extraia o ZIP.
-6. No Android, abra o arquivo `app-debug.apk` para instalar. O Android poderá pedir autorização para instalar arquivos dessa origem.
+O objetivo de longo prazo do Liman Coach é ter pesos próprios treinados pelo projeto. Esse modelo ainda não foi treinado nem integrado. Não inserir chaves secretas no aplicativo, em arquivos versionados ou em capturas de tela.
 
-Se o workflow falhar, abra a execução no GitHub e consulte os logs. O APK só estará disponível depois de uma compilação concluída com sucesso.
+## Compilação de APK
 
-## Importante
-- Esta é uma versão beta; teste antes de distribuir.
-- O APK de depuração é para testes, não é uma versão assinada para publicação na Play Store.
-- Não compartilhe chaves de API. Não coloque senhas ou dados pessoais nos prompts.
-- A versão Windows permanece na raiz do repositório e não é substituída.
+O repositório pode conter um workflow de compilação Android. Um APK só deve ser considerado disponível quando uma execução atual do workflow terminar com sucesso e o artefato for verificado. Um APK de depuração serve para testes e não equivale a uma versão pronta para publicação na Play Store.
 
-Criador: **Solano Machado Monson**
+Quando o desenvolvimento Android for retomado:
+1. revisar o código e as dependências;
+2. confirmar quais serviços e telas ainda funcionam;
+3. compilar o APK;
+4. testar em dispositivos Android reais;
+5. documentar limitações e corrigir falhas antes de distribuir.
+
+## Observações
+
+- Esta base não deve ser anunciada como versão final.
+- Não há serviço online de IA, uso ilimitado ou modelo próprio incluído apenas por existir uma tela de chat.
+- Não compartilhar chaves de API nem inserir dados pessoais em prompts de teste.
+- A prioridade atual é a revisão e estabilização do Windows.
+
+Criador: **Solano Machado Monson**.
