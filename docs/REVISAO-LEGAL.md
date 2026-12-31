@@ -32,6 +32,7 @@ A operação, contratos, pagamentos e textos jurídicos precisam ser revisados p
 - Lei nº 13.709/2018 — Lei Geral de Proteção de Dados Pessoais (LGPD).
 - Lei nº 8.078/1990 — Código de Defesa do Consumidor (CDC).
 - Lei nº 12.965/2014 — Marco Civil da Internet.
-- Estatuto da Criança e do Adolescente e legislação brasileira vigente de proteção de crianças e adolescentes no ambiente digital.
+- Lei nº 8.069/1990 — Estatuto da Criança e do Adolescente (ECA).
+- Lei nº 15.211/2025 — Estatuto Digital da Criança e do Adolescente, aplicável conforme o escopo do serviço e sua regulamentação vigente.
 
 A lista não substitui análise jurídica atualizada nem cobre todas as obrigações que podem se aplicar ao serviço.

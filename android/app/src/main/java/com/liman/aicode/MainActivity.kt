@@ -1,382 +1,565 @@
 package com.liman.aicode
 
-import android.content.Intent
-import android.Manifest
-import android.content.pm.PackageManager
-import android.speech.RecognizerIntent
-import android.speech.tts.TextToSpeech
-import java.util.Locale
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.json.JSONArray
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-import kotlin.concurrent.thread
 
-private val Purple = Color(0xFFB56CFF)
-private val Bg = Color(0xFF0D0914)
-private val Panel = Color(0xFF21152E)
-private val Muted = Color(0xFFBDB0CA)
-private const val REPO_URL = "https://github.com/solamonson17-byte/Liman-code-/releases"
+private val Purple = Color(0xFF8B5CF6)
+private val Bg = Color(0xFF0B0A12)
+private val Panel = Color(0xFF171522)
+private val Card = Color(0xFF211E30)
+private val Muted = Color(0xFFB8B2C8)
+private val Border = Color(0xFF383248)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Purple, background = Bg, surface = Panel)) { LimanApp() } }
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme(
+                primary = Purple, background = Bg, surface = Panel,
+                onPrimary = Color.White, onBackground = Color.White, onSurface = Color.White
+            )) { LimanApp() }
+        }
     }
 }
 
 @Composable
 private fun LimanApp() {
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("liman_android", 0) }
+    var entered by remember { mutableStateOf(false) }
+    var demoMode by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
     var page by remember { mutableStateOf("Início") }
-    var prompt by remember { mutableStateOf("") }
-    var code by remember { mutableStateOf("") }
-    var output by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Pronto") }
-    var history by remember { mutableStateOf(loadHistory(prefs)) }
-    var qwenUrl by remember { mutableStateOf(prefs.getString("qwen_url", "") ?: "") }
-    var qwenModel by remember { mutableStateOf(prefs.getString("qwen_model", "qwen") ?: "qwen") }
-    var deepUrl by remember { mutableStateOf(prefs.getString("deep_url", "") ?: "") }
-    var deepModel by remember { mutableStateOf(prefs.getString("deep_model", "deepseek") ?: "deepseek") }
-    var qwenKey by remember { mutableStateOf("") }
-    var deepKey by remember { mutableStateOf("") }
-    var showQwenKey by remember { mutableStateOf(false) }
-    var showDeepKey by remember { mutableStateOf(false) }
-    var speechPurpose by remember { mutableStateOf("text") }
-    var voiceReplyEnabled by remember { mutableStateOf(false) }
-    val speechEngine = remember { TextToSpeech(context, null) }
-    DisposableEffect(speechEngine) {
-        speechEngine.language = Locale("pt", "BR")
-        onDispose { speechEngine.stop(); speechEngine.shutdown() }
-    }
+    var profileMenu by remember { mutableStateOf(false) }
+    var legalPage by remember { mutableStateOf("") }
 
-    fun saveEntry(title: String, result: String) {
-        val updated = (listOf("$title\n\n$result") + history).take(30)
-        history = updated
-        prefs.edit().putString("history", JSONArray(updated).toString()).apply()
-    }
-
-    fun askAi(isReview: Boolean, spokenInput: String? = null) {
-        if (busy) return
-        val input = spokenInput?.trim()?.takeIf { it.isNotBlank() } ?: if (isReview) code.trim() else prompt.trim()
-        if (input.isBlank()) { output = if (isReview) "Cole um código para revisar." else "Descreva o projeto que deseja criar."; return }
-        val endpoint = if (isReview) deepUrl.trim() else qwenUrl.trim()
-        val model = if (isReview) deepModel.trim() else qwenModel.trim()
-        val key = if (isReview) deepKey else qwenKey
-        if (endpoint.isBlank() || model.isBlank()) {
-            output = "Configure o endereço do serviço e o nome do modelo em Configurações antes de usar esta função."
-            page = "Configurações"
-            return
-        }
-        busy = true
-        status = "Conectando..."
-        output = "Aguarde. Enviando sua solicitação..."
-        thread {
-            val answer = try {
-                requestChat(endpoint, model, key, if (isReview)
-                    "Você é um revisor de código cuidadoso. Analise o código, explique bugs, riscos e melhorias. Não afirme que executou testes se não executou."
-                else
-                    "Você é um engenheiro de software experiente. Ajude a planejar e implementar o projeto. Forneça código claro e instruções passo a passo.",
-                    input)
-            } catch (e: Exception) {
-                "Não foi possível conectar: ${e.message ?: "erro desconhecido"}.\n\nConfira a internet, o endereço HTTPS, o modelo e a chave de acesso nas Configurações."
-            }
-            (context as? ComponentActivity)?.runOnUiThread {
-                output = answer
-                if (voiceReplyEnabled && !answer.startsWith("Não foi possível conectar")) {
-                    speechEngine.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "liman_voice_reply")
-                }
-                voiceReplyEnabled = false
-                busy = false
-                status = if (answer.startsWith("Não foi possível conectar")) "Falha na conexão" else "Concluído"
-                if (!answer.startsWith("Não foi possível conectar")) saveEntry(if (isReview) "Revisão de código" else "Projeto: ${input.take(70)}", answer)
-            }
-        }
-    }
-
-    val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-            if (spoken.isNotBlank()) {
-                if (speechPurpose == "voice") {
-                    voiceReplyEnabled = true
-                    askAi(false, spoken)
-                } else {
-                    prompt = spoken
-                    output = "Voz convertida em texto. Revise a mensagem e toque em Gerar com Qwen."
-                }
-            }
-        }
-    }
-    val audioPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) {
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
-                putExtra(RecognizerIntent.EXTRA_PROMPT, if (speechPurpose == "voice") "Fale com o Liman Code" else "Dite sua mensagem")
-            }
-            speechLauncher.launch(intent)
-        } else {
-            output = "Permissão de microfone negada. Ative o microfone nas configurações do Android para usar a voz."
-        }
-    }
-    fun startSpeech(purpose: String) {
-        speechPurpose = purpose
-        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
-                putExtra(RecognizerIntent.EXTRA_PROMPT, if (purpose == "voice") "Fale com o Liman Code" else "Dite sua mensagem")
-            }
-            speechLauncher.launch(intent)
-        } else {
-            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        }
+    if (!entered) {
+        LoginPreview(
+            email = email,
+            onEmail = { email = it },
+            onDemo = { demoMode = true; entered = true }
+        )
+        return
     }
 
     Surface(Modifier.fillMaxSize(), color = Bg) {
         Column(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxWidth().background(Color(0xFF171020)).padding(horizontal = 18.dp, vertical = 14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("♛", color = Purple, fontSize = 30.sp)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("LIMAN AI CODE", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
-                        Text("ANDROID • BETA", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
+            Row(
+                Modifier.fillMaxWidth().background(Panel).padding(horizontal = 16.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("LIMAN CODE", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                    Text(if (demoMode) "ACESSO DE TESTE • SEM CONTA" else "ESPAÇO PESSOAL", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                }
+                if (page != "Início") {
+                    TextButton(onClick = { page = "Início" }) {
+                        Text("← Início", color = Purple, fontWeight = FontWeight.Bold)
                     }
-                    Text(status, color = if (busy) Color(0xFFFFD27D) else Purple, fontSize = 11.sp)
+                }
+                Box {
+                    TextButton(onClick = { profileMenu = true }) {
+                        Text("Perfil  ▾", color = Purple, fontWeight = FontWeight.Bold)
+                    }
+                    DropdownMenu(expanded = profileMenu, onDismissRequest = { profileMenu = false }, modifier = Modifier.background(Card)) {
+                        DropdownMenuItem(text = { Text("Perfil e configurações", color = Color.White) }, onClick = { page = "Configurações"; profileMenu = false })
+                        DropdownMenuItem(text = { Text("Termos de Uso e responsabilidade", color = Color.White) }, onClick = { page = "Termos"; profileMenu = false })
+                        DropdownMenuItem(text = { Text("Política de privacidade", color = Color.White) }, onClick = { page = "Privacidade"; profileMenu = false })
+                        DropdownMenuItem(text = { Text("Sair da conta", color = Color.White) }, onClick = { entered = false; demoMode = false; page = "Início"; profileMenu = false })
+                    }
                 }
             }
+
             when (page) {
-                "Início" -> HomeScreen(onNavigate = { page = it })
-                "Criar projeto" -> {
-                    ToolScreen("Criar projeto", "Descreva o aplicativo, site, jogo ou programa que deseja criar.", prompt, { prompt = it }, output, busy, "Gerar com Qwen", onSpeakToText = { startSpeech("text") }, onVoiceConversation = { startSpeech("voice") }) { askAi(false) }
+                "Início" -> HomeScreen(onOpen = { page = it })
+                "Conversar" -> ChatScreen()
+                "Equipe" -> TeamScreen()
+                "Pagamentos" -> PaymentsScreen()
+                "Códigos" -> CodesScreen()
+                "Biblioteca" -> LibraryScreen(demoMode)
+                "Configurações" -> SettingsScreen(email, demoMode, onLegal = { page = it }, onLogout = { entered = false; demoMode = false; page = "Início" })
+                "Termos" -> LegalScreen("Termos de Uso e responsabilidade")
+                "Privacidade" -> LegalScreen("Política de privacidade")
+                else -> HomeScreen(onOpen = { page = it })
+            }
+
+            NavigationBar(containerColor = Panel, contentColor = Muted) {
+                val items = listOf("Início", "Conversar", "Equipe", "Pagamentos", "Códigos", "Biblioteca")
+                items.forEach { item ->
+                    NavigationBarItem(
+                        selected = page == item,
+                        onClick = { page = item },
+                        icon = { Text(navSymbol(item), fontSize = 17.sp) },
+                        label = { Text(item, fontSize = 8.sp, maxLines = 1) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Purple, selectedTextColor = Purple,
+                            indicatorColor = Card, unselectedIconColor = Muted, unselectedTextColor = Muted
+                        )
+                    )
                 }
-                "Revisar código" -> {
-                    ToolScreen("Revisar código", "Cole abaixo o código que deseja analisar.", code, { code = it }, output, busy, "Revisar com DeepSeek") { askAi(true) }
-                }
-                "Histórico" -> HistoryScreen(history, onClear = { history = emptyList(); prefs.edit().remove("history").apply() })
-                "Configurações" -> SettingsScreen(
-                    qwenUrl, { qwenUrl = it }, qwenModel, { qwenModel = it }, qwenKey, { qwenKey = it },
-                    deepUrl, { deepUrl = it }, deepModel, { deepModel = it }, deepKey, { deepKey = it },
-                    onSave = {
-                        prefs.edit().putString("qwen_url", qwenUrl).putString("qwen_model", qwenModel)
-                            .putString("deep_url", deepUrl).putString("deep_model", deepModel).apply()
-                        status = "Configurações salvas"
-                    }
+            }
+        }
+    }
+}
+
+private fun navSymbol(item: String) = when (item) {
+    "Início" -> "⌂"
+    "Conversar" -> "✦"
+    "Equipe" -> "▦"
+    "Pagamentos" -> "◇"
+    "Códigos" -> "▤"
+    else -> "▣"
+}
+
+@Composable
+private fun LoginPreview(email: String, onEmail: (String) -> Unit, onDemo: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(Bg).verticalScroll(rememberScrollState()).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("LC", color = Purple, fontSize = 58.sp, fontWeight = FontWeight.Black)
+        Text("LIMAN CODE", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+        Text("Seu espaço de inteligência e criação", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(30.dp))
+        Surface(color = Panel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp)) {
+                Text("Entrar com e-mail", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Digite seu e-mail. O acesso definitivo será confirmado por um código enviado para sua caixa de entrada.", color = Muted, fontSize = 12.sp)
+                Spacer(Modifier.height(14.dp))
+                OutlinedTextField(
+                    value = email, onValueChange = onEmail, modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Seu e-mail") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None, autoCorrect = false),
+                    placeholder = { Text("exemplo@email.com") },
+                    colors = inputColors()
                 )
-                "Atualizações" -> UpdatesScreen { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) }
-            }
-            Spacer(Modifier.weight(1f))
-            NavigationBar(containerColor = Color(0xFF171020)) {
-                listOf("Início", "Criar projeto", "Revisar código", "Histórico", "Configurações").forEach { item ->
-                    NavigationBarItem(selected = page == item, onClick = { page = item },
-                        icon = { Text(when(item) { "Início" -> "⌂"; "Criar projeto" -> "+"; "Revisar código" -> "✓"; "Histórico" -> "▤"; else -> "⚙" }, fontSize = 17.sp) },
-                        label = { Text(when(item) { "Criar projeto" -> "Criar"; "Revisar código" -> "Revisar"; "Configurações" -> "Ajustes"; else -> item }, fontSize = 9.sp) },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Purple, selectedTextColor = Purple, indicatorColor = Panel, unselectedTextColor = Muted, unselectedIconColor = Muted))
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().height(49.dp)) {
+                    Text("Enviar código por e-mail")
                 }
+                OutlinedTextField(value = "", onValueChange = {}, enabled = false, modifier = Modifier.fillMaxWidth(), label = { Text("Código de 6 dígitos") }, colors = inputColors())
+                Text("O código terá validade de 15 minutos após ser emitido pelo servidor. Login ainda não conectado: nenhum e-mail ou código é enviado nesta prévia.", color = Color(0xFFFFD28A), fontSize = 11.sp)
+                Spacer(Modifier.height(18.dp))
+                OutlinedButton(onClick = onDemo, modifier = Modifier.fillMaxWidth()) {
+                    Text("Acessar prévia do aplicativo", color = Purple)
+                }
+                Text("A prévia permite testar as telas. Não cria conta nem envia mensagens a uma IA.", color = Muted, fontSize = 10.sp)
             }
-        }
-    }
-}
-
-@Composable
-private fun HomeScreen(onNavigate: (String) -> Unit) {
-    Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(20.dp))
-        Text("♛", color = Purple, fontSize = 64.sp)
-        Text("Bem-vindo!", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Bold)
-        Text("Seu espaço para criar software com IA", color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(24.dp))
-        InfoCard("QWEN", "IA principal • criação de projetos")
-        Spacer(Modifier.height(10.dp))
-        InfoCard("DEEPSEEK", "IA revisora • análise e melhorias")
-        Spacer(Modifier.height(22.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            HomeTile("＋", "Criar projeto", Modifier.weight(1f)) { onNavigate("Criar projeto") }
-            HomeTile("✓", "Revisar código", Modifier.weight(1f)) { onNavigate("Revisar código") }
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            HomeTile("▤", "Histórico", Modifier.weight(1f)) { onNavigate("Histórico") }
-            HomeTile("⚙", "Configurações", Modifier.weight(1f)) { onNavigate("Configurações") }
         }
         Spacer(Modifier.height(18.dp))
-        Text("Configure os serviços de IA para começar.", color = Muted, fontSize = 12.sp)
-        Text("Criador: Solano Machado Monson", color = Color.Gray, fontSize = 11.sp)
+        Text("Liman Coach próprio: em pesquisa e desenvolvimento.", color = Muted, fontSize = 10.sp)
     }
 }
 
 @Composable
-private fun InfoCard(title: String, subtitle: String) {
-    Surface(color = Panel, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(15.dp)) {
-            Text(title, color = Purple, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            Text(subtitle, color = Color.White, fontSize = 12.sp)
-        }
-    }
-}
-
-@Composable
-private fun HomeTile(symbol: String, title: String, modifier: Modifier, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = modifier.height(100.dp), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(symbol, color = Purple, fontSize = 25.sp)
-            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-        }
-    }
-}
-
-@Composable
-private fun ToolScreen(title: String, hint: String, value: String, onValue: (String) -> Unit, output: String, busy: Boolean, action: String, onSpeakToText: (() -> Unit)? = null, onVoiceConversation: (() -> Unit)? = null, onAction: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text(title, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text(hint, color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(12.dp))
-        OutlinedTextField(value, onValue, Modifier.fillMaxWidth().weight(0.38f), placeholder = { Text("Escreva, cole ou use o microfone...") },
-            colors = fieldColors(), shape = RoundedCornerShape(14.dp))
-        if (onSpeakToText != null || onVoiceConversation != null) {
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (onSpeakToText != null) OutlinedButton(onClick = onSpeakToText, modifier = Modifier.weight(1f)) {
-                    Text("🎙 Microfone → texto", fontSize = 11.sp)
-                }
-                if (onVoiceConversation != null) Button(onClick = onVoiceConversation, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF713BD1))) {
-                    Text("Conversa por voz", fontSize = 11.sp)
+private fun HomeScreen(onOpen: (String) -> Unit) {
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item {
+            Surface(color = Color(0xFF211936), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(20.dp)) {
+                    Text("BEM-VINDO AO LIMAN CODE", color = Color(0xFFD5C2FF), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                    Spacer(Modifier.height(7.dp))
+                    Text("Seu próximo projeto começa aqui.", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text("Um espaço organizado para conversar, criar e acompanhar seus recursos.", color = Muted, fontSize = 12.sp)
+                    Spacer(Modifier.height(14.dp))
+                    Button(onClick = { onOpen("Conversar") }, modifier = Modifier.fillMaxWidth()) { Text("Abrir conversa com a IA") }
                 }
             }
-            Text("Na conversa por voz, a IA responde automaticamente falando em português.", color = Muted, fontSize = 10.sp)
         }
-        Spacer(Modifier.height(10.dp))
-        Button(onClick = onAction, enabled = !busy, modifier = Modifier.fillMaxWidth().height(50.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF713BD1))) {
-            Text(if (busy) "Aguarde..." else action, color = Color.White)
-        }
-        Spacer(Modifier.height(12.dp))
-        Text("RESULTADO", color = Purple, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-        Surface(Modifier.fillMaxWidth().weight(0.62f), color = Panel, shape = RoundedCornerShape(14.dp)) {
-            LazyColumn(Modifier.padding(12.dp)) { item { Text(output.ifBlank { "A resposta da IA aparecerá aqui." }, color = Color.White, fontSize = 13.sp) } }
-        }
-    }
-}
-
-@Composable
-private fun HistoryScreen(history: List<String>, onClear: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Histórico", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            TextButton(onClick = onClear, enabled = history.isNotEmpty()) { Text("Limpar", color = Purple) }
-        }
-        if (history.isEmpty()) Text("Seus projetos e revisões salvos aparecerão aqui.", color = Muted)
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(history) { entry -> Surface(color = Panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) { Text(entry, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(14.dp)) } }
+        item { Text("ÁREAS DO LIMAN CODE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp) }
+        items(listOf(
+            Triple("Conversar", "Escolha e acompanhe os modelos Liman Coach.", "✦"),
+            Triple("Equipe", "Conheça o escritório e as funções dos agentes.", "▦"),
+            Triple("Pagamentos", "Consulte os planos. Compras ainda bloqueadas.", "◇"),
+            Triple("Códigos", "Área preparada para códigos gerados pelo servidor.", "▤"),
+            Triple("Biblioteca", "Seus materiais e conversas salvos.", "▣")
+        )) { entry ->
+            Surface(color = Card, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(entry.third, color = Purple, fontSize = 25.sp)
+                    Spacer(Modifier.width(13.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(entry.first, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(entry.second, color = Muted, fontSize = 11.sp)
+                    }
+                    TextButton(onClick = { onOpen(entry.first) }) { Text("Abrir", color = Purple) }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun SettingsScreen(
-    qUrl: String, setQUrl: (String) -> Unit, qModel: String, setQModel: (String) -> Unit, qKey: String, setQKey: (String) -> Unit,
-    dUrl: String, setDUrl: (String) -> Unit, dModel: String, setDModel: (String) -> Unit, dKey: String, setDKey: (String) -> Unit,
-    onSave: () -> Unit
-) {
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Configurações de IA", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text("Use serviços compatíveis com a API de chat OpenAI. Endereço, modelo e chave são fornecidos pelo serviço escolhido.", color = Muted, fontSize = 12.sp)
-        Spacer(Modifier.height(12.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                Text("QWEN • IA PRINCIPAL", color = Purple, fontWeight = FontWeight.Bold)
-                OutlinedTextField(qUrl, setQUrl, Modifier.fillMaxWidth(), label = { Text("Endereço HTTPS da API") }, placeholder = { Text("https://servidor.com/v1") }, colors = fieldColors())
-                OutlinedTextField(qModel, setQModel, Modifier.fillMaxWidth(), label = { Text("Nome do modelo") }, colors = fieldColors())
-                OutlinedTextField(qKey, setQKey, Modifier.fillMaxWidth(), label = { Text("Chave (opcional)") }, visualTransformation = PasswordVisualTransformation(), colors = fieldColors())
-                Spacer(Modifier.height(16.dp))
-                Text("DEEPSEEK • REVISOR", color = Purple, fontWeight = FontWeight.Bold)
-                OutlinedTextField(dUrl, setDUrl, Modifier.fillMaxWidth(), label = { Text("Endereço HTTPS da API") }, placeholder = { Text("https://servidor.com/v1") }, colors = fieldColors())
-                OutlinedTextField(dModel, setDModel, Modifier.fillMaxWidth(), label = { Text("Nome do modelo") }, colors = fieldColors())
-                OutlinedTextField(dKey, setDKey, Modifier.fillMaxWidth(), label = { Text("Chave (opcional)") }, visualTransformation = PasswordVisualTransformation(), colors = fieldColors())
+private fun ChatScreen() {
+    val models = listOf(
+        "Liman Coach 2.6 Mini",
+        "Liman Coach 3.2",
+        "Liman Coach 6.3",
+        "Liman Coach 142.45"
+    )
+    var selectedModel by remember { mutableStateOf(models.first()) }
+    var modelMenu by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var previewNotice by remember { mutableStateOf("") }
+    val sentMessages = remember { mutableStateListOf<String>() }
+
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Conversar com a IA", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("Um espaço de conversa profissional do Liman Code", color = Muted, fontSize = 12.sp)
+
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Surface(color = Panel, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(13.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("MODELO SELECIONADO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Spacer(Modifier.height(5.dp))
+                    Box {
+                        OutlinedButton(onClick = { modelMenu = true }) {
+                            Text("$selectedModel  ▾", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                        DropdownMenu(
+                            expanded = modelMenu,
+                            onDismissRequest = { modelMenu = false },
+                            modifier = Modifier.background(Card)
+                        ) {
+                            models.forEach { model ->
+                                DropdownMenuItem(
+                                    text = { Text(model, color = Color.White) },
+                                    onClick = { selectedModel = model; modelMenu = false }
+                                )
+                            }
+                        }
+                    }
+                    Text("Em desenvolvimento • nenhum modelo está conectado ainda", color = Color(0xFFFFD28A), fontSize = 10.sp)
+                }
+            }
+        }
+
+        Surface(
+            color = Color(0xFF08080D),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().border(1.dp, Border, RoundedCornerShape(16.dp))
+        ) {
+            if (sentMessages.isEmpty()) {
+                Column(
+                    Modifier.fillMaxSize().padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text("✦", color = Purple, fontSize = 38.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Como posso ajudar?", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("Escolha um modelo acima e escreva sua mensagem abaixo.", color = Muted, fontSize = 12.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("A conversa está em modo de teste. Ainda não existe resposta de IA conectada.", color = Muted, fontSize = 10.sp)
+                }
+            } else {
+                LazyColumn(
+                    Modifier.fillMaxSize().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(sentMessages) { sent ->
+                        Surface(color = Card, shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("VOCÊ", color = Purple, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(sent, color = Color.White, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                    item {
+                        Surface(color = Panel, shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("LIMAN CODE • MODO DE TESTE", color = Color(0xFFFFD28A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text("Sua mensagem aparece aqui para testar a interface, mas ainda não foi enviada a um modelo. O Liman Coach não está conectado.", color = Muted, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (previewNotice.isNotBlank()) {
+            Text(previewNotice, color = Color(0xFFFFD28A), fontSize = 10.sp)
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = message,
+                onValueChange = { message = it; previewNotice = "" },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("Escreva sua mensagem…", color = Muted) },
+                maxLines = 4,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                colors = inputColors()
+            )
+            Button(
+                onClick = {
+                    val clean = message.trim()
+                    if (clean.isNotEmpty()) {
+                        sentMessages.add(clean)
+                        message = ""
+                        previewNotice = "Mensagem adicionada à prévia. Nenhuma IA respondeu ou recebeu o conteúdo."
+                    }
+                },
+                enabled = message.isNotBlank(),
+                modifier = Modifier.height(54.dp),
+                contentPadding = PaddingValues(horizontal = 15.dp)
+            ) {
+                Text("Enviar")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModelStatusCard(name: String, subtitle: String, status: String, primary: Boolean) {
+    Surface(
+        color = Card, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()
+            .border(if (primary) 1.dp else 0.dp, if (primary) Purple else Color.Transparent, RoundedCornerShape(15.dp))
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(name, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("Indisponível", color = Color(0xFFFFD28A), fontSize = 9.sp)
+            }
+            Text(subtitle, color = Muted, fontSize = 11.sp)
+            Text(status, color = Muted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun TeamScreen() {
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text("Equipe Liman", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Text("Um escritório para agentes especializados, coordenados por um diretor.", color = Muted, fontSize = 12.sp)
+        }
+        item {
+            Surface(color = Color(0xFF1B1930), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("ESCRITÓRIO LIMAN", color = Color(0xFFD6C5FF), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.Bottom) {
+                        OfficeDesk("Analista", "Pesquisa")
+                        OfficeDesk("Designer", "Criação")
+                        OfficeDesk("Programador", "Código")
+                    }
+                    Spacer(Modifier.height(13.dp))
+                    Surface(color = Color(0xFF3A2B58), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("◈", color = Color.White, fontSize = 27.sp)
+                            Text("DIRETOR", color = Color.White, fontWeight = FontWeight.Black)
+                            Text("Coordena tarefas e conversa com você", color = Muted, fontSize = 10.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text("Visual ilustrativo do escritório — agentes ainda não estão ativos.", color = Muted, fontSize = 9.sp)
+                }
+            }
+        }
+        item { Text("FUNÇÕES PLANEJADAS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+        items(listOf("Diretor — organiza e distribui tarefas", "Programador — trabalha em projetos de código", "Designer — planeja interfaces e elementos visuais", "Analista — pesquisa e organiza informações")) { role ->
+            Surface(color = Card, shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth()) {
+                Text(role, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
+            }
+        }
+        item {
+            Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Consiga sua Equipe") }
+            Text("A Equipe exige plano pago e agentes reais. Contratação e pagamentos ainda não estão disponíveis.", color = Muted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun OfficeDesk(role: String, task: String) {
+    Surface(color = Card, shape = RoundedCornerShape(12.dp), modifier = Modifier.width(92.dp)) {
+        Column(Modifier.padding(vertical = 13.dp, horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("●", color = Purple, fontSize = 25.sp)
+            Text(role, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+            Text(task, color = Muted, fontSize = 9.sp)
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.fillMaxWidth().height(5.dp).background(Color(0xFF59447D), RoundedCornerShape(5.dp)))
+        }
+    }
+}
+
+@Composable
+private fun PaymentsScreen() {
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text("Planos e pagamentos", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Text("Prévia dos planos planejados. Nenhuma cobrança está habilitada.", color = Muted, fontSize = 12.sp)
+        }
+        item { PlanCard("Grátis", "R$ 0,00", "100 créditos por 24 horas", listOf("Acesso às funções gratuitas disponíveis", "Personalização de cores"), false) }
+        item { PlanCard("Plus", "R$ 29,90", "10.000 créditos", listOf("Mais créditos para uso do Liman Coach", "Recursos Plus quando liberados"), true) }
+        item { PlanCard("Pro", "R$ 19,90", "1.000 créditos", listOf("Recursos Pro quando liberados", "Equipe após implementação"), false) }
+        item {
+            Surface(color = Panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Text("Valores e quantidades exibidos são uma prévia da proposta e precisam de confirmação comercial e jurídica antes de qualquer oferta. Os botões de pagamento permanecem bloqueados.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(14.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanCard(name: String, price: String, credits: String, features: List<String>, highlighted: Boolean) {
+    Surface(
+        color = Card, shape = RoundedCornerShape(17.dp), modifier = Modifier.fillMaxWidth()
+            .border(if (highlighted) 1.dp else 0.dp, if (highlighted) Purple else Color.Transparent, RoundedCornerShape(17.dp))
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(name.uppercase(), color = Purple, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(price, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(9.dp))
+                Text(credits, color = Muted, fontSize = 11.sp)
+            }
+            features.forEach { Text("• $it", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp)) }
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Pagamento indisponível") }
+        }
+    }
+}
+
+@Composable
+private fun CodesScreen() {
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Meus códigos", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("Os códigos serão gerados e validados pelo servidor, nunca pelo próprio celular.", color = Muted, fontSize = 12.sp)
+        Surface(color = Card, shape = RoundedCornerShape(17.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text("CÓDIGO DE 10 CARACTERES", color = Purple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = onSave, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF713BD1))) { Text("Salvar endereços e modelos") }
-                Text("Por segurança, as chaves digitadas ficam somente na memória enquanto o app estiver aberto. Ao fechar o app, será necessário digitá-las novamente. Nunca compartilhe sua chave.", color = Muted, fontSize = 11.sp)
-                Spacer(Modifier.height(16.dp))
-                Text("A versão Windows usa Ollama local. O Android não consegue acessar o Ollama do PC quando ele está desligado. Para usar IA online, é preciso ter um serviço remoto compatível.", color = Muted, fontSize = 11.sp)
+                OutlinedTextField(
+                    value = "— — — — — — — — — —", onValueChange = {}, readOnly = true,
+                    modifier = Modifier.fillMaxWidth(), colors = inputColors()
+                )
+                Spacer(Modifier.height(10.dp))
+                Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Gerar meu código") }
+                Text("Geração indisponível: falta conectar pagamentos, cálculo de créditos e serviço seguro de códigos.", color = Muted, fontSize = 10.sp)
+            }
+        }
+        Surface(color = Panel, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("Como funcionará", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("1. O servidor confirma a compra ou o saldo autorizado.\n2. Calcula os créditos conforme a regra comercial aprovada.\n3. Gera um código aleatório de 10 caracteres.\n4. O servidor valida o código e controla uso e validade.", color = Muted, fontSize = 11.sp)
             }
         }
     }
 }
 
 @Composable
-private fun UpdatesScreen(onOpen: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Text("Atualizações", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text("Veja as versões publicadas do Liman AI Code no GitHub.", color = Muted)
-        Spacer(Modifier.height(18.dp))
-        Button(onClick = onOpen, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF713BD1))) { Text("Abrir downloads no GitHub") }
-        Spacer(Modifier.height(12.dp))
-        Text("A versão Android está em desenvolvimento. Só considere uma versão pronta quando o APK for publicado em Releases.", color = Muted, fontSize = 12.sp)
+private fun LibraryScreen(demoMode: Boolean) {
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Biblioteca", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("Projetos, arquivos e conversas que você decidir guardar.", color = Muted, fontSize = 12.sp)
+        Surface(color = Card, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("▣", color = Purple, fontSize = 38.sp)
+                Text("Sua biblioteca está vazia", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(if (demoMode) "O modo de demonstração não salva dados." else "Quando a conta e a sincronização estiverem conectadas, seus itens aparecerão aqui.", color = Muted, fontSize = 11.sp)
+            }
+        }
     }
 }
 
 @Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+private fun SettingsScreen(email: String, demoMode: Boolean, onLegal: (String) -> Unit, onLogout: () -> Unit) {
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text("Perfil e configurações", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Text(if (demoMode) "Modo de demonstração" else email.ifBlank { "Conta Liman" }, color = Muted, fontSize = 12.sp)
+        }
+        item { SettingsRow("Tema do aplicativo", "Violeta — opções de aparência em desenvolvimento") }
+        item { SettingsRow("Conta", "Login por e-mail com código de seis dígitos — aguardando servidor") }
+        item { SettingsRow("Segurança", "Códigos de acesso devem ser validados pelo servidor") }
+        item {
+            OutlinedButton(onClick = { onLegal("Termos") }, modifier = Modifier.fillMaxWidth()) { Text("Termos de Uso e responsabilidade") }
+            OutlinedButton(onClick = { onLegal("Privacidade") }, modifier = Modifier.fillMaxWidth()) { Text("Política de privacidade") }
+            Button(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Sair da conta") }
+        }
+    }
+}
+
+@Composable
+private fun SettingsRow(title: String, detail: String) {
+    Surface(color = Card, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp)) {
+            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(detail, color = Muted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun LegalScreen(title: String) {
+    val privacy = title == "Política de privacidade"
+    val sections = if (privacy) listOf(
+        "Estado do documento" to "Este é um texto preliminar de transparência para a versão de desenvolvimento. Não deve ser usado como política final antes de confirmar o responsável pelo serviço, os servidores, os dados tratados e os fornecedores.",
+        "Dados e finalidade" to "O serviço pretende usar o endereço de e-mail para autenticação e os dados necessários para manter a conta. Conteúdos enviados à IA poderão ser processados pelo servidor do Liman Coach quando essa função existir. A coleta real ainda precisa ser definida e documentada.",
+        "Compartilhamento e retenção" to "Nenhum compartilhamento, prazo de retenção ou fornecedor deve ser presumido. Antes do lançamento, o responsável deverá identificar os operadores, locais de armazenamento, períodos de retenção e procedimentos de exclusão.",
+        "Direitos do titular" to "O usuário deverá receber canal para solicitar confirmação, acesso, correção e demais direitos previstos na LGPD. O canal de contato do controlador ainda precisa ser preenchido.",
+        "Proteção de menores" to "O produto deverá adotar medidas adequadas à proteção de crianças e adolescentes e definir regras de acesso compatíveis com a legislação aplicável."
+    ) else listOf(
+        "Estado do documento" to "Este documento apresenta condições gerais de uso da versão de testes do Liman Code. Antes de sua publicação definitiva, deverão ser identificados o fornecedor e os canais de atendimento, além de realizada revisão jurídica considerando os serviços efetivamente disponibilizados.",
+        "Descrição do serviço" to "O Liman Code está em desenvolvimento. Telas marcadas como indisponíveis, prévias ou planejadas não constituem oferta de serviço ativo. O Liman Coach só será anunciado como modelo próprio treinado após comprovação técnica do treinamento, avaliação e integração.",
+        "Uso responsável da IA" to "Respostas automatizadas podem conter erros, omissões ou informações desatualizadas. O usuário deve verificar informações importantes e não tratar respostas como substitutas de profissionais qualificados. O sistema deverá aplicar limites de segurança e não prometer execução de ações que não realizou.",
+        "Conta e segurança" to "O acesso por e-mail deverá depender de código temporário emitido e validado pelo servidor. O código deverá expirar em 15 minutos, ser de uso controlado e nunca ser gerado ou validado apenas no aplicativo. Esse fluxo ainda não está ativo.",
+        "Fase de testes e pagamentos" to "O Liman Code encontra-se em fase de desenvolvimento e avaliação. Nesta versão, os recursos de pagamento e contratação estão desativados; não realize transferências ou pagamentos para obter funcionalidades exibidas como planejadas. Se identificar uma cobrança que não reconhece, procure imediatamente o canal de atendimento que vier a ser informado pelo fornecedor e o meio de pagamento utilizado. As solicitações serão analisadas conforme os fatos e a legislação aplicável, sem prejuízo dos direitos do consumidor.",
+        "Planos, créditos e códigos" to "Planos, créditos e códigos somente poderão ser contratados ou utilizados quando os respectivos serviços estiverem disponíveis, com preços, condições, validade, cancelamento e suporte informados previamente. Nenhuma disposição destes termos elimina direitos assegurados pela legislação brasileira.",
+        "Limites e direitos" to "Nada nestes termos exclui direitos assegurados pela legislação brasileira nem afasta responsabilidades que não possam ser legalmente limitadas. O fornecedor deverá manter canal de atendimento e explicar as limitações reais do produto."
+    )
+
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Documento preliminar • versão de desenvolvimento", color = Color(0xFFFFD28A), fontSize = 11.sp)
+        }
+        items(sections) { section ->
+            Surface(color = Card, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(section.first, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Spacer(Modifier.height(5.dp))
+                    Text(section.second, color = Muted, fontSize = 11.sp)
+                }
+            }
+        }
+        item {
+            Text(
+                "Base legal a considerar na revisão: LGPD (Lei 13.709/2018), Código de Defesa do Consumidor (Lei 8.078/1990), Marco Civil da Internet (Lei 12.965/2014) e Estatuto Digital da Criança e do Adolescente (Lei 15.211/2025). A aplicação concreta depende da operação real.",
+                color = Muted, fontSize = 10.sp
+            )
+            Text("Antes de publicar ou cobrar, este documento deve ser completado e revisado por profissional jurídico no Brasil e pelo responsável adulto pela atividade.", color = Color(0xFFFFD28A), fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun inputColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-    focusedBorderColor = Purple, unfocusedBorderColor = Color(0xFF65536F),
+    disabledTextColor = Muted, focusedBorderColor = Purple,
+    unfocusedBorderColor = Border, disabledBorderColor = Border,
     focusedLabelColor = Purple, unfocusedLabelColor = Muted,
     cursorColor = Purple
 )
-
-private fun loadHistory(prefs: android.content.SharedPreferences): List<String> {
-    return try {
-        val array = JSONArray(prefs.getString("history", "[]"))
-        (0 until array.length()).map { array.getString(it) }
-    } catch (_: Exception) { emptyList() }
-}
-
-private fun requestChat(base: String, model: String, apiKey: String, system: String, user: String): String {
-    val trimmed = base.trim().trimEnd('/')
-    val endpoint = if (trimmed.endsWith("/chat/completions")) trimmed else "$trimmed/chat/completions"
-    val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-        requestMethod = "POST"
-        connectTimeout = 20000
-        readTimeout = 90000
-        doOutput = true
-        setRequestProperty("Content-Type", "application/json")
-        if (apiKey.isNotBlank()) setRequestProperty("Authorization", "Bearer $apiKey")
-    }
-    try {
-        val body = JSONObject().put("model", model).put("messages", JSONArray()
-            .put(JSONObject().put("role", "system").put("content", system))
-            .put(JSONObject().put("role", "user").put("content", user))).put("temperature", 0.3)
-        connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-        val status = connection.responseCode
-        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-        val text = stream.bufferedReader().use { it.readText() }
-        if (status !in 200..299) throw IllegalStateException("Servidor respondeu HTTP $status: ${text.take(500)}")
-        val json = JSONObject(text)
-        return json.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content", "A IA não retornou texto.")
-    } finally { connection.disconnect() }
-}
