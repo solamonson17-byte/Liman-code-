@@ -67,7 +67,12 @@ private fun LimanApp() {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text("LIMAN CODE", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-                    Text(if (demoMode) "MODO DE DEMONSTRAÇÃO • SEM CONTA" else "ESPAÇO PESSOAL", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                    Text(if (demoMode) "ACESSO DE TESTE • SEM CONTA" else "ESPAÇO PESSOAL", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                }
+                if (page != "Início") {
+                    TextButton(onClick = { page = "Início" }) {
+                        Text("← Início", color = Purple, fontWeight = FontWeight.Bold)
+                    }
                 }
                 Box {
                     TextButton(onClick = { profileMenu = true }) {
@@ -154,9 +159,9 @@ private fun LoginPreview(email: String, onEmail: (String) -> Unit, onDemo: () ->
                 Text("O código terá validade de 15 minutos após ser emitido pelo servidor. Login ainda não conectado: nenhum e-mail ou código é enviado nesta prévia.", color = Color(0xFFFFD28A), fontSize = 11.sp)
                 Spacer(Modifier.height(18.dp))
                 OutlinedButton(onClick = onDemo, modifier = Modifier.fillMaxWidth()) {
-                    Text("Visualizar aplicativo em modo de demonstração", color = Purple)
+                    Text("Acessar prévia do aplicativo", color = Purple)
                 }
-                Text("O modo de demonstração não cria conta nem salva histórico na nuvem.", color = Muted, fontSize = 10.sp)
+                Text("A prévia permite testar as telas. Não cria conta nem envia mensagens a uma IA.", color = Muted, fontSize = 10.sp)
             }
         }
         Spacer(Modifier.height(18.dp))
