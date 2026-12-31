@@ -75,7 +75,7 @@ private fun LimanApp() {
                     }
                     DropdownMenu(expanded = profileMenu, onDismissRequest = { profileMenu = false }, modifier = Modifier.background(Card)) {
                         DropdownMenuItem(text = { Text("Perfil e configurações", color = Color.White) }, onClick = { page = "Configurações"; profileMenu = false })
-                        DropdownMenuItem(text = { Text("Termos de Uso", color = Color.White) }, onClick = { page = "Termos de Uso"; profileMenu = false })\n                        DropdownMenuItem(text = { Text("Termos de responsabilidade", color = Color.White) }, onClick = { page = "Termos"; profileMenu = false })
+                        DropdownMenuItem(text = { Text("Termos de Uso e responsabilidade", color = Color.White) }, onClick = { page = "Termos"; profileMenu = false })
                         DropdownMenuItem(text = { Text("Política de privacidade", color = Color.White) }, onClick = { page = "Privacidade"; profileMenu = false })
                         DropdownMenuItem(text = { Text("Sair da conta", color = Color.White) }, onClick = { entered = false; demoMode = false; page = "Início"; profileMenu = false })
                     }
@@ -90,7 +90,7 @@ private fun LimanApp() {
                 "Códigos" -> CodesScreen()
                 "Biblioteca" -> LibraryScreen(demoMode)
                 "Configurações" -> SettingsScreen(email, demoMode, onLegal = { page = it }, onLogout = { entered = false; demoMode = false; page = "Início" })
-                "Termos" -> LegalScreen("Termos de responsabilidade")
+                "Termos" -> LegalScreen("Termos de Uso e responsabilidade")
                 "Privacidade" -> LegalScreen("Política de privacidade")
                 else -> HomeScreen(onOpen = { page = it })
             }
@@ -149,7 +149,8 @@ private fun LoginPreview(email: String, onEmail: (String) -> Unit, onDemo: () ->
                 Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().height(49.dp)) {
                     Text("Enviar código por e-mail")
                 }
-                OutlinedTextField(value = "", onValueChange = {}, enabled = false, modifier = Modifier.fillMaxWidth(), label = { Text("Código de 6 dígitos") }, colors = inputColors())\n                Text("O código terá validade de 15 minutos após ser emitido pelo servidor. Login ainda não conectado: nenhum e-mail ou código é enviado nesta prévia.", color = Color(0xFFFFD28A), fontSize = 11.sp)
+                OutlinedTextField(value = "", onValueChange = {}, enabled = false, modifier = Modifier.fillMaxWidth(), label = { Text("Código de 6 dígitos") }, colors = inputColors())
+                Text("O código terá validade de 15 minutos após ser emitido pelo servidor. Login ainda não conectado: nenhum e-mail ou código é enviado nesta prévia.", color = Color(0xFFFFD28A), fontSize = 11.sp)
                 Spacer(Modifier.height(18.dp))
                 OutlinedButton(onClick = onDemo, modifier = Modifier.fillMaxWidth()) {
                     Text("Visualizar aplicativo em modo de demonstração", color = Purple)
@@ -212,7 +213,9 @@ private fun ChatScreen() {
         Spacer(Modifier.weight(1f))
         Surface(color = Panel, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(15.dp)) {
-                Text("A conversa será ativada quando houver um modelo próprio treinado, avaliado e conectado ao servidor.", color = Muted, fontSize = 12.sp)\n                Text("REGRAS PLANEJADAS DO LIMAN COACH", color = Purple, fontSize = 10.sp, fontWeight = FontWeight.Bold)\n                Text("Responder com clareza; admitir quando não souber; não inventar pesquisas ou ações; não acessar internet ou arquivos por conta própria; respeitar limites de segurança; pedir autorização antes de ações sensíveis. Essas regras ainda precisam ser integradas e avaliadas no modelo.", color = Muted, fontSize = 10.sp)
+                Text("A conversa será ativada quando houver um modelo próprio treinado, avaliado e conectado ao servidor.", color = Muted, fontSize = 12.sp)
+                Text("REGRAS PLANEJADAS DO LIMAN COACH", color = Purple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Responder com clareza; admitir quando não souber; não inventar pesquisas ou ações; não acessar internet ou arquivos por conta própria; respeitar limites de segurança; pedir autorização antes de ações sensíveis. Essas regras ainda precisam ser integradas e avaliadas no modelo.", color = Muted, fontSize = 10.sp)
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(value = "", onValueChange = {}, enabled = false, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Converse com o Liman Coach…") }, colors = inputColors())
                 Spacer(Modifier.height(8.dp))
@@ -386,7 +389,7 @@ private fun SettingsScreen(email: String, demoMode: Boolean, onLegal: (String) -
         item { SettingsRow("Conta", "Login por e-mail com código de seis dígitos — aguardando servidor") }
         item { SettingsRow("Segurança", "Códigos de acesso devem ser validados pelo servidor") }
         item {
-            OutlinedButton(onClick = { onLegal("Termos de Uso") }, modifier = Modifier.fillMaxWidth()) { Text("Termos de Uso") }\n            OutlinedButton(onClick = { onLegal("Termos") }, modifier = Modifier.fillMaxWidth()) { Text("Termos de responsabilidade") }
+            OutlinedButton(onClick = { onLegal("Termos") }, modifier = Modifier.fillMaxWidth()) { Text("Termos de Uso e responsabilidade") }
             OutlinedButton(onClick = { onLegal("Privacidade") }, modifier = Modifier.fillMaxWidth()) { Text("Política de privacidade") }
             Button(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Sair da conta") }
         }
