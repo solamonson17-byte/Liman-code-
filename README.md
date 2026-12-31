@@ -8,7 +8,7 @@ O projeto ainda não está pronto para lançamento. Esta página separa o que j�
 
 ### Liman Coach — IA própria do Liman Code
 
-O objetivo confirmado é desenvolver uma família de modelos **próprios**, com pesos treinados pelo projeto Liman Code, sem usar DeepSeek, Qwen ou APIs de outros modelos como cérebro do Liman Coach.
+O objetivo confirmado é desenvolver uma família de modelos **próprios**, com pesos treinados pelo projeto Liman Code. O Liman Coach deverá ter seu próprio processo de treinamento e sua própria infraestrutura de execução, sem depender de outro modelo como cérebro.
 
 A família planejada terá modelos escolhidos manualmente pelo usuário:
 
@@ -19,9 +19,9 @@ A família planejada terá modelos escolhidos manualmente pelo usuário:
 
 Esses nomes ainda são nomes de produto planejados. **Nenhum deles deve ser considerado um modelo próprio treinado ou pronto só por ter nome, descrição ou personalidade configurada.** O objetivo técnico é começar com um modelo pequeno treinado do zero, com pesos inicializados aleatoriamente, dados com origem e licenças verificadas, avaliação e infraestrutura própria. Um modelo pequeno inicial não terá automaticamente a capacidade de sistemas grandes; será desenvolvido e melhorado por etapas.
 
-DeepSeek e Qwen podem ser estudados ou testados separadamente, mas não devem ser renomeados como Liman Coach nem usados silenciosamente como substitutos do modelo próprio.
+O desenvolvimento do Liman Coach será separado de integrações experimentais ou antigas com outros provedores. Nenhuma dessas integrações deve ser renomeada ou apresentada como se fosse o modelo próprio Liman Coach.
 
-Consulte o [plano técnico para desenvolver o Liman Coach próprio](docs/PLANO-MODELO-PROPRIO-LIMAN-COACH.md) e a [especificação de comportamento do Liman Coach 2.6 Mini](docs/LIMAN-COACH-2.6-MINI.md).
+Consulte o [plano técnico para desenvolver o Liman Coach próprio](docs/PLANO-MODELO-PROPRIO-LIMAN-COACH.md), a [arquitetura cognitiva do Liman Coach](docs/ARQUITETURA-COGNITIVA-LIMAN-COACH.md) e a [especificação de comportamento do Liman Coach 2.6 Mini](docs/LIMAN-COACH-2.6-MINI.md).
 
 ### Limax — agente de programação
 
@@ -60,9 +60,9 @@ Veja [o plano da interface profissional](docs/INTERFACE-PROFISSIONAL.md).
 
 ## Estado real do projeto
 
-A base existente contém interfaces para Windows e Android, além de partes de login, histórico e chamadas para serviços de modelos externos/locais. **Isso não significa que os modelos Liman Coach próprios já existam.** A criação do modelo próprio, seu treinamento, os pesos, o servidor de inferência e sua integração ainda precisam ser desenvolvidos e testados.
+A base do aplicativo contém interfaces para Windows e Android, além de partes de login, histórico e componentes de integração que foram usados ou avaliados em etapas anteriores do desenvolvimento. Esses componentes legados não definem a arquitetura do Liman Coach e deverão ser auditados e separados da implementação do modelo próprio.
 
-As chamadas existentes a DeepSeek, Qwen, Ollama, OpenRouter ou outros provedores são componentes/integrações separadas do objetivo de IA própria. Elas não podem ser apresentadas como se fossem o Liman Coach treinado pelo projeto.
+**O modelo Liman Coach próprio ainda precisa ser desenvolvido:** treinamento, criação dos pesos, avaliação, servidor de inferência e integração com os aplicativos ainda não foram concluídos. A documentação descreve o objetivo e o plano de trabalho, não uma IA já treinada ou disponível.
 
 ## Aviso de desenvolvimento e lançamento
 
