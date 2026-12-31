@@ -284,7 +284,7 @@ private fun TeamScreen() {
 
 @Composable
 private fun OfficeDesk(role: String, task: String) {
-    Surface(color = Card, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) {
+    Surface(color = Card, shape = RoundedCornerShape(12.dp), modifier = Modifier.width(92.dp)) {
         Column(Modifier.padding(vertical = 13.dp, horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("●", color = Purple, fontSize = 25.sp)
             Text(role, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp)
